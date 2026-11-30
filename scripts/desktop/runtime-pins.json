@@ -15,10 +15,10 @@
     "sha256": "edde778f6bdee7581e42fc139ca9e07e2822212092f7501f99989656e3629d02"
   },
   "aiometadata": {
-    "version": "4.2.1",
+    "version": "4.2.3",
     "repository": "https://github.com/cedya77/aiometadata.git",
-    "tag": "v4.2.1",
-    "commit": "bf7f520c6288812b27c42c47a837cb6ee1e144b3"
+    "tag": "v4.2.3",
+    "commit": "fb824c6852e05792cf26d7b8dc3cb350749db107"
   },
   "webview2": {
     "version": "157.0.4341.46",
