@@ -1,5 +1,9 @@
 # AIOStreams (integrated Windows app) release notes
 
+## 0.5.3
+
+Automatic release after 0.5.2: upstream AIOStreams and AIOMetadata updates and fixes. The release page lists the upstream changes.
+
 ## 0.5.2
 
 Automatic release after 0.5.1: upstream AIOStreams and AIOMetadata updates and fixes. The release page lists the upstream changes.
