@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ﻿import app, { embeddedDesktop } from './app.js';
 // AIOStreams Integrated hooks; each is a no-op outside the desktop app.
 import {
@@ -6,6 +7,9 @@ import {
   secureDesktopUpgrades,
   watchDesktopStdin,
 } from './desktop.js';
+=======
+import app from './app.js';
+>>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
 import {
   attachJellyfinWebSocket,
   registerJellyfinTasks,
@@ -31,6 +35,9 @@ import {
   logStartupInfo,
   Cache,
   sharedBackend,
+  torrentEngine,
+  usenetEngine,
+  stopEngine,
   RegexAccess,
   SelAccess,
   AnimeDatabase,
@@ -57,9 +64,14 @@ import {
   flushPendingIds,
   drainUsenetMetrics,
   pruneUsenetMetrics,
+  drainTorrentMetrics,
+  pruneTorrentMetrics,
   runLibraryRecheck,
-  runUsenetArrQueueCleanup,
+  pruneLibraries,
+  runArrQueueCleanup,
   requeueInterruptedInspects,
+  moveUploadedNzbs,
+  removeOldSegmentCache,
   backfillProxiedNzbAliases,
   flushAllDiskCaches,
   ReleaseBlocklistRemoteService,
@@ -178,9 +190,9 @@ function registerCacheTasks() {
   });
 }
 
-// Retain usenet provider rollups for ~13 months so the "all time" / monthly
-// views have history without the table growing unbounded.
-const USENET_METRICS_RETENTION_DAYS = 400;
+// Retain the engines' hourly rollups for ~13 months so the "all time" /
+// monthly views have history without the tables growing unbounded.
+const METRICS_RETENTION_DAYS = 400;
 
 function registerUsenetTasks() {
   TaskManager.register({
@@ -232,8 +244,62 @@ function registerUsenetTasks() {
     destructive: true,
     multiReplica: 'single',
     run: async () => {
-      const n = await pruneUsenetMetrics(USENET_METRICS_RETENTION_DAYS);
+      const n = await pruneUsenetMetrics(METRICS_RETENTION_DAYS);
       return { ok: true, message: `pruned ${n} metric rows` };
+    },
+  });
+  TaskManager.register({
+    id: 'torrent-metrics-drain',
+    label: 'Flush torrent metrics',
+    description:
+      "Drains the torrent engine's traffic counters into the hourly table " +
+      'behind the Activity charts.',
+    category: 'torrent',
+    kind: 'scheduled',
+    intervalMs: 60_000,
+    enabled: true,
+    destructive: false,
+    multiReplica: 'all',
+    run: async () => {
+      const recorded = await drainTorrentMetrics();
+      return { ok: true, message: recorded ? 'flushed' : 'nothing moved' };
+    },
+  });
+  TaskManager.register({
+    id: 'torrent-metrics-prune',
+    label: 'Prune old torrent metrics',
+    description:
+      'Deletes torrent traffic rollups older than the retention window.',
+    category: 'torrent',
+    kind: 'scheduled',
+    intervalMs: 24 * 60 * 60_000,
+    enabled: true,
+    destructive: true,
+    multiReplica: 'single',
+    run: async () => {
+      const n = await pruneTorrentMetrics(METRICS_RETENTION_DAYS);
+      return { ok: true, message: `pruned ${n} metric rows` };
+    },
+  });
+  TaskManager.register({
+    id: 'engine-library-retention',
+    label: 'Remove unused library entries',
+    description:
+      'Deletes usenet releases and torrents nothing has played or read for ' +
+      'the library retention set in the usenet and torrent settings, with ' +
+      'everything the engines keep of them. Protected entries stay.',
+    category: 'maintenance',
+    kind: 'scheduled',
+    intervalMs: 60 * 60_000,
+    enabled: true,
+    destructive: true,
+    multiReplica: 'single',
+    run: async () => {
+      const { usenet, torrent } = await pruneLibraries();
+      return {
+        ok: true,
+        message: `removed ${usenet} usenet releases and ${torrent} torrents`,
+      };
     },
   });
   TaskManager.register({
@@ -268,7 +334,7 @@ function registerUsenetTasks() {
     enabled: true,
     destructive: true,
     multiReplica: 'single',
-    run: async () => runUsenetArrQueueCleanup(),
+    run: async () => runArrQueueCleanup(),
   });
 }
 
@@ -453,7 +519,14 @@ async function start() {
     await recoverStreamSessions().catch((error) =>
       logger.warn('Failed to recover orphaned stream sessions:', error)
     );
-    void requeueInterruptedInspects();
+    void moveUploadedNzbs()
+      .catch((error) =>
+        logger.warn('Failed to move uploaded nzbs to the engine:', error)
+      )
+      .then(() => requeueInterruptedInspects());
+    void removeOldSegmentCache().catch((error) =>
+      logger.warn('Failed to remove the old usenet segment cache:', error)
+    );
     void TaskManager.hasSucceeded('usenet-proxied-aliases')
       .then((done) =>
         done ? undefined : TaskManager.runNow('usenet-proxied-aliases')
@@ -462,6 +535,10 @@ async function start() {
     await initialiseAuth();
     await sharedBackend().start();
     startAnalytics();
+    // Started now rather than on first use: a program that can't run shows at
+    // once, and kept torrents seed.
+    void usenetEngine();
+    void torrentEngine();
     await startNfsShare();
     await startFuseMount();
     const server = app.listen(
@@ -496,6 +573,7 @@ async function shutdown() {
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);
   await stopNfsShare().catch(() => undefined);
+  await stopEngine().catch(() => undefined);
   // Write live sessions out so the next boot doesn't reclaim them as stale.
   streamRegistry.closeAll('stale');
   await flushStreamSessions().catch(() => undefined);

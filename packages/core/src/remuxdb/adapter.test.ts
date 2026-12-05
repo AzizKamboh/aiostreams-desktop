@@ -213,12 +213,15 @@ describe('toWireMediaInfo', () => {
           channels: 6,
           channel_layout: '5.1',
           codec: 'eac3',
+          bit_rate: 640_000,
+          sample_rate: 48_000,
         }),
         track({ kind: 'subtitle', language: 'fre', title: 'French' }),
       ],
     });
     const wire = toWireMediaInfo(v);
     assert.equal(wire.audio?.length, 1);
+<<<<<<< HEAD
     // AIOStreams Integrated: compatibility patch. The shared wire format
     // (media-info/wire.ts) gained index, default and accessibility fields
     // upstream; this test still pinned the whole old object. Check the
@@ -240,6 +243,20 @@ describe('toWireMediaInfo', () => {
       { lang: subtitle.lang, title: subtitle.title },
       { lang: 'fre', title: 'French' }
     );
+=======
+    assert.partialDeepStrictEqual(wire.audio?.[0], {
+      codec: 'eac3',
+      lang: 'eng',
+      ch_layout: '5.1',
+      ch: 6,
+      br: 640_000,
+      sample_rate: 48_000,
+    });
+    assert.partialDeepStrictEqual(wire.subtitle?.[0], {
+      lang: 'fre',
+      title: 'French',
+    });
+>>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
   });
 
   test('converts duration from seconds to nanoseconds', () => {
