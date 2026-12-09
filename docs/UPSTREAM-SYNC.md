@@ -124,7 +124,16 @@ node scripts/upstream/sync.mjs report --target FETCH_HEAD --out .upstream-sync
 
 ### Conflicts
 
-If the merge conflicts, `prepare` does **not** pick a side. It commits the
+Two kinds of conflict are settled by `prepare` itself. Files this repository
+replaces outright (`integrationReplacedFiles` in `hooks.json`) keep this
+repository's version. The web app's message catalogs
+(`packages/web/src/locales/*.po`, `*.pot`) are merged entry by entry:
+upstream's catalog as it is, plus the messages this repository added
+(`mergeCatalog` in `scripts/upstream/lib.mjs`). Both sides add messages at
+almost every release, which git cannot merge line by line; the catalog check
+in Pull Request CI confirms the result has every message the app uses.
+
+For any other conflict, `prepare` does **not** pick a side. It commits the
 merge with Git's conflict markers so no upstream or integration work is lost,
 the report lists each conflicted file with the hook it carries, and the pull
 request is opened as a **draft**. The *Repository checks → Conflict markers*
@@ -229,6 +238,6 @@ branch-protection bypass lists. Never use a personal access token.
 ## Contributing fixes upstream
 
 Integration-independent bug fixes (for example the origin comparison in
-`core/src/utils/http/request.ts`) are kept as small, separate commits so they can be
+`core/src/utils/http/request.ts`, which upstream adopted in `desktop-v0.29.0`) are kept as small, separate commits so they can be
 offered to Viren070/AIOStreams as ordinary pull requests from a fork. Do not
 open issues or pull requests upstream for integrated-build-only behaviour.

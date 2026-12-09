@@ -29,10 +29,11 @@ export function closeDesktopPanel(): void {
   window.parent.postMessage({ type: CLOSE_EVENT, home: true }, window.location.origin);
 }
 
-/** Footer entries for the dashboard and configuration sidebars. */
+/**
+ * Footer entries for every dashboard and configuration sidebar, added by
+ * upstream's shared SidebarFooter (components/shell/sidebar.tsx).
+ */
 export function desktopFooterItems() {
   if (!inDesktopPanel()) return [];
-  return [
-    { name: 'Home', iconType: BiHome, onClick: closeDesktopPanel },
-  ];
+  return [{ label: 'Home', icon: BiHome, onClick: () => closeDesktopPanel() }];
 }

@@ -322,7 +322,8 @@ function EmbeddedContent({
         const playback = playbackNow();
         const player = activeDesktopPlayer();
         if (playback && !playback.mini && onPlayerPage() && canMinimise()) {
-          minimisePlayback(to.item(playback.itemId));
+          // A link (upstream's LinkPlayback) has no title page to go back to.
+          minimisePlayback('itemId' in playback ? to.item(playback.itemId) : to.home);
         } else if (player && !player.state.paused && !playback?.mini) {
           player.setPaused(true);
           pausedForPanel.current = true;

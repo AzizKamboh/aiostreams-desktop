@@ -133,10 +133,6 @@ export async function makeRequest(url: string, options: RequestOptions) {
 
     // Re-evaluated per hop so the secret never travels to a redirect target
     // outside the internal origin.
-<<<<<<< HEAD
-    // AIOStreams Integrated: compare origins, not string prefixes (port 3000 vs 30001).
-=======
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
     if (urlObj.origin === new URL(appConfig.bootstrap.internalUrl).origin) {
       headers.set(INTERNAL_SECRET_HEADER, appConfig.bootstrap.internalSecret);
     } else {

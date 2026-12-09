@@ -7,13 +7,6 @@ import {
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useSession } from '@/context/session';
-<<<<<<< HEAD
-import { BiLogOutCircle, BiSliderAlt } from 'react-icons/bi';
-// AIOStreams Integrated: a "Home" entry inside the desktop app only.
-import { desktopFooterItems } from '@/lib/desktop-embed';
-import { LayoutHeaderBackground } from '@/components/layout-header-background';
-import { NAV, SECTIONED } from '@/app/dashboard/nav';
-=======
 import { dashboardPageAt } from '@/app/dashboard/nav';
 import {
   DashboardBrand,
@@ -26,7 +19,6 @@ import {
 import { PHONE_LAYOUT, WIDE_LAYOUT } from '@/components/shell/breakpoints';
 import { NavIconButton } from '@/components/shell/header';
 import { ShellSidebar } from '@/components/shell/sidebar';
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
 import {
   DashboardCommandPaletteProvider,
   useDashboardCommandPalette,
@@ -64,48 +56,6 @@ function DashboardFrame() {
   });
   const openSignOut = confirmSignOut.open;
 
-<<<<<<< HEAD
-  const items: SidebarItem[] = NAV.map((n) => {
-    const sections = SECTIONED[n.href];
-    if (sections) {
-      const isOn = pathname.startsWith(n.href);
-      return {
-        name: n.label,
-        iconType: n.icon,
-        isCurrent: isOn,
-        expanded: isOn,
-        onClick: () => navigate({ to: n.href }),
-        subItems: sections.map((s) => ({
-          name: s.label,
-          iconType: s.icon,
-          isCurrent: pathname === `${n.href}/${s.id}`,
-          onClick: () => navigate({ to: `${n.href}/${s.id}` }),
-        })),
-      };
-    }
-    return {
-      name: n.label,
-      iconType: n.icon,
-      isCurrent: pathname === n.href || pathname === `${n.href}/`,
-      onClick: () => navigate({ to: n.href }),
-    };
-  });
-
-  const footerItems: SidebarItem[] = [
-    ...desktopFooterItems(),
-    {
-      name: 'Configure',
-      iconType: BiSliderAlt,
-      onClick: () => navigate({ to: '/stremio/configure' }),
-    },
-    {
-      name: 'Sign Out',
-      iconType: BiLogOutCircle,
-      onClick: () => confirmSignOut.open(),
-    },
-  ];
-
-=======
   const leading = wide ? null : !phone || page === 'overview' ? (
     <NavIconButton
       icon="menu"
@@ -115,7 +65,6 @@ function DashboardFrame() {
   ) : (
     <NavIconButton icon="back" label="Back" onClick={() => up(PAGE_LIST)} />
   );
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
   return (
     <DashboardShell.Provider
       value={{ leading, signOut: openSignOut, donate: donation.open }}

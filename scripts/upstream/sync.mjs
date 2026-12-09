@@ -27,7 +27,9 @@ import {
   classifyChanges,
   groupCommits,
   hasConflictMarkers,
+  isMergedCatalog,
   latestTags,
+  mergeCatalog,
   parseReleaseTags,
   releaseLinks,
   renderReport,
@@ -167,6 +169,7 @@ function prepare() {
   const title = `chore(upstream): sync AIOStreams server ${target.serverVersion} and desktop ${target.desktopVersion} (${target.ref})`;
   let conflicts = [];
   let keptOurs = [];
+  const mergedCatalogs = [];
   if (!gitOk(['merge', '--no-ff', '--no-commit', '--no-edit', target.commit])) {
     conflicts = git(['diff', '--name-only', '--diff-filter=U']).split('\n').filter(Boolean);
     if (conflicts.length === 0) {
@@ -186,6 +189,16 @@ function prepare() {
       }
     }
     conflicts = conflicts.filter((file) => !keptOurs.includes(file));
+    // Message catalogs: upstream's file plus the entries this repository
+    // added (mergeCatalog). Both sides adding messages is the usual case,
+    // and git cannot merge those lines itself.
+    for (const file of conflicts.filter(isMergedCatalog)) {
+      const stage = (n) => git(['show', `:${n}:${file}`]);
+      fs.writeFileSync(path.join(repo, file), mergeCatalog(stage(1), stage(2), stage(3)));
+      git(['add', '--', file]);
+      mergedCatalogs.push(file);
+    }
+    conflicts = conflicts.filter((file) => !mergedCatalogs.includes(file));
   }
   // Tracking files describe what this branch integrates.
   const config = tracking();
@@ -212,6 +225,7 @@ function prepare() {
     `Merges upstream ${target.ref} (${target.commit}) into the integrated app.`,
     `Previous upstream baseline: ${baseline.ref} (${baseline.commit}).`,
     keptOurs.length ? `\nKept this repository's version of replaced files: ${keptOurs.join(', ')}` : '',
+    mergedCatalogs.length ? `\nMerged message catalogs (upstream's plus this repository's entries): ${mergedCatalogs.join(', ')}` : '',
     conflicts.length ? `\nUNRESOLVED CONFLICTS (committed with markers for manual resolution):\n${conflicts.map((f) => `  ${f}`).join('\n')}` : '',
   ].join('\n');
   git(['commit', '--no-verify', '-m', title, '-m', body], { quiet: true });

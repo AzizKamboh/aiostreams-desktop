@@ -554,11 +554,6 @@ msgstr "Address"
 msgid "Ads"
 msgstr "Ads"
 
-<<<<<<< HEAD
-#: src/components/shell/embedded-desktop.tsx
-msgid "AIOStreams Desktop"
-msgstr "AIOStreams Desktop"
-=======
 #: src/app/settings/_components/advanced.tsx
 msgid "Advanced"
 msgstr "Advanced"
@@ -566,7 +561,6 @@ msgstr "Advanced"
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "Ahead"
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
 
 #: src/lib/i18n.ts
 msgid "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
@@ -906,10 +900,6 @@ msgstr "Bottom bar"
 msgid "Brightness {percent}%"
 msgstr "Brightness {percent}%"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Browse"
-msgstr "Browse"
-
 #: src/lib/input/keys.ts
 msgid "Browser Home"
 msgstr "Browser Home"
@@ -1098,10 +1088,6 @@ msgstr "Choose a server"
 #: src/components/media/item-menu.tsx
 msgid "Choose a version"
 msgstr "Choose a version"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Choose Browse to select a remote server. Only the server you select receives its requests."
-msgstr "Choose Browse to select a remote server. Only the server you select receives its requests."
 
 #: src/app/settings/cache.tsx
 #: src/app/settings/streaming.tsx
@@ -1381,10 +1367,6 @@ msgstr "Could not load your favourites"
 msgid "Could not pick one."
 msgstr "Could not pick one."
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Could not read diagnostics. Use Open logs to inspect the log files."
-msgstr "Could not read diagnostics. Use Open logs to inspect the log files."
-
 #: src/lib/subtitles/files.ts
 msgid "Could not read that file"
 msgstr "Could not read that file"
@@ -1556,10 +1538,6 @@ msgstr "Desert"
 msgid "Desktop app"
 msgstr "Desktop app"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Desktop navigation"
-msgstr "Desktop navigation"
-
 #: src/app/item/_components/details.tsx
 #: src/components/media/item-menu.tsx
 #: src/features/versions/version-list.tsx
@@ -1573,10 +1551,6 @@ msgstr "Details, seasons and episodes of what you open."
 #: src/app/settings/audio.tsx
 msgid "Device"
 msgstr "Device"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Diagnostics"
-msgstr "Diagnostics"
 
 #: src/app/settings/apps.tsx
 msgid "Diagnostics copied"
@@ -1704,10 +1678,6 @@ msgstr "Download needs attention"
 msgid "Download paused"
 msgstr "Download paused"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Download source code"
-msgstr "Download source code"
-
 #: src/components/media/item-menu.tsx
 msgid "Download the show"
 msgstr "Download the show"
@@ -1782,10 +1752,6 @@ msgstr "Each filter shows as a pill above the version list. Its search is words 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr "Edit"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Embedded server on this computer"
-msgstr "Embedded server on this computer"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -2616,18 +2582,6 @@ msgstr "Loading"
 msgid "Loading…"
 msgstr "Loading…"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Local server configuration"
-msgstr "Local server configuration"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Local server is running"
-msgstr "Local server is running"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Local server is stopped"
-msgstr "Local server is stopped"
-
 #: src/features/player/controls.tsx
 msgid "Lock screen"
 msgstr "Lock screen"
@@ -3361,10 +3315,6 @@ msgstr "Open its page"
 msgid "Open link"
 msgstr "Open link"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Open logs"
-msgstr "Open logs"
-
 #: src/lib/i18n.ts
 msgid "Open main menu"
 msgstr "Open main menu"
@@ -3380,10 +3330,6 @@ msgstr "Open settings"
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
 msgstr "Open the app's downloads"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Open the logs for details, then restart the backend to try again."
-msgstr "Open the logs for details, then restart the backend to try again."
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3924,10 +3870,6 @@ msgstr "Posters and grids"
 msgid "Posters, backdrops, logos and photos."
 msgstr "Posters, backdrops, logos and photos."
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Preparing your saved settings and checking the server. This can take a moment on the first launch."
-msgstr "Preparing your saved settings and checking the server. This can take a moment on the first launch."
-
 #: src/app/settings/theme.tsx
 msgid "Presets"
 msgstr "Presets"
@@ -4090,11 +4032,6 @@ msgstr "React with {emoji}"
 msgid "Reactions"
 msgstr "Reactions"
 
-<<<<<<< HEAD
-#: src/components/shell/embedded-desktop.tsx
-msgid "Read diagnostics"
-msgstr "Read diagnostics"
-=======
 #: src/lib/streams/index.ts
 msgid "Read-ahead"
 msgstr "Read-ahead"
@@ -4102,7 +4039,6 @@ msgstr "Read-ahead"
 #: src/lib/streams/index.ts
 msgid "Reading the release…"
 msgstr "Reading the release…"
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
 
 #: src/app/settings/player.tsx
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
@@ -4183,10 +4119,6 @@ msgstr "Reminder removed"
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Reminder set"
 msgstr "Reminder set"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Remote AIOStreams or Jellyfin server"
-msgstr "Remote AIOStreams or Jellyfin server"
 
 #: src/app/search/page.tsx
 #: src/app/servers/page.tsx
@@ -4305,10 +4237,6 @@ msgstr "Reset theme"
 msgid "Restart"
 msgstr "Restart"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Restart backend"
-msgstr "Restart backend"
-
 #: src/lib/hosts/shell/index.ts
 msgid "Restart now"
 msgstr "Restart now"
@@ -4320,10 +4248,6 @@ msgstr "Restart to switch"
 #: src/components/shell/window-controls.tsx
 msgid "Restore"
 msgstr "Restore"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Restoring your saved settings…"
-msgstr "Restoring your saved settings…"
 
 #: src/app/settings/cache.tsx
 msgid "Results of what you searched for."
@@ -4625,17 +4549,9 @@ msgstr "Server"
 msgid "Server address"
 msgstr "Server address"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Server connection"
-msgstr "Server connection"
-
 #: src/lib/hosts/shell/player.ts
 msgid "server error"
 msgstr "server error"
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "Server settings"
-msgstr "Server settings"
 
 #: src/features/player/options.tsx
 msgid "Set by hand"
@@ -5012,11 +4928,6 @@ msgstr "Start a party"
 msgid "Start on"
 msgstr "Start on"
 
-<<<<<<< HEAD
-#: src/components/shell/embedded-desktop.tsx
-msgid "Starting the local server…"
-msgstr "Starting the local server…"
-=======
 #: src/app/settings/starting.tsx
 msgid "Start the next after"
 msgstr "Start the next after"
@@ -5028,7 +4939,6 @@ msgstr "Starting"
 #: src/app/settings/starting.tsx
 msgid "Starting playback"
 msgstr "Starting playback"
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
 
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
@@ -5457,14 +5367,6 @@ msgstr "the link returned something other than a video"
 msgid "the live stream stopped"
 msgstr "the live stream stopped"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "The local configuration could not be opened. Check Server settings."
-msgstr "The local configuration could not be opened. Check Server settings."
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "The local server could not run"
-msgstr "The local server could not run"
-
 #: src/app/settings/player.tsx
 msgid "The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross."
 msgstr "The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross."
@@ -5826,10 +5728,6 @@ msgstr "Title pages"
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
 msgstr "Titles, synopses and version names stay in the language the server sends."
-
-#: src/components/shell/embedded-desktop.tsx
-msgid "To connect to another server, select the remote connection in Diagnostics."
-msgstr "To connect to another server, select the remote connection in Diagnostics."
 
 #: src/app/calendar/page.tsx
 #: src/app/live-tv/page.tsx
@@ -6558,15 +6456,114 @@ msgstr "Your player plays in another app, which can't follow a party. Choose the
 msgid "Your rating"
 msgstr "Your rating"
 
-#: src/components/shell/embedded-desktop.tsx
-msgid "Your settings and server data stay on this computer."
-msgstr "Your settings and server data stay on this computer."
-
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
 msgstr "Your watch history and totals."
 
-<<<<<<< HEAD
+#: src/lib/playback/links.ts
+msgid "YouTube video"
+msgstr "YouTube video"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "AIOStreams Desktop"
+msgstr "AIOStreams Desktop"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Browse"
+msgstr "Browse"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Choose Browse to select a remote server. Only the server you select receives its requests."
+msgstr "Choose Browse to select a remote server. Only the server you select receives its requests."
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Could not read diagnostics. Use Open logs to inspect the log files."
+msgstr "Could not read diagnostics. Use Open logs to inspect the log files."
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Desktop navigation"
+msgstr "Desktop navigation"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Diagnostics"
+msgstr "Diagnostics"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Download source code"
+msgstr "Download source code"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Embedded server on this computer"
+msgstr "Embedded server on this computer"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Local server configuration"
+msgstr "Local server configuration"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Local server is running"
+msgstr "Local server is running"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Local server is stopped"
+msgstr "Local server is stopped"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Open logs"
+msgstr "Open logs"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Open the logs for details, then restart the backend to try again."
+msgstr "Open the logs for details, then restart the backend to try again."
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Preparing your saved settings and checking the server. This can take a moment on the first launch."
+msgstr "Preparing your saved settings and checking the server. This can take a moment on the first launch."
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Read diagnostics"
+msgstr "Read diagnostics"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Remote AIOStreams or Jellyfin server"
+msgstr "Remote AIOStreams or Jellyfin server"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Restart backend"
+msgstr "Restart backend"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Restoring your saved settings…"
+msgstr "Restoring your saved settings…"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Server connection"
+msgstr "Server connection"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Server settings"
+msgstr "Server settings"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Starting the local server…"
+msgstr "Starting the local server…"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "The local configuration could not be opened. Check Server settings."
+msgstr "The local configuration could not be opened. Check Server settings."
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "The local server could not run"
+msgstr "The local server could not run"
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "To connect to another server, select the remote connection in Diagnostics."
+msgstr "To connect to another server, select the remote connection in Diagnostics."
+
+#: src/components/shell/embedded-desktop.tsx
+msgid "Your settings and server data stay on this computer."
+msgstr "Your settings and server data stay on this computer."
+
 #: src/components/shell/embedded-desktop.tsx
 msgid "AIOStreams Integrated"
 msgstr "AIOStreams Integrated"
@@ -7147,8 +7144,3 @@ msgstr "The download did not complete."
 #: src/components/shell/embedded-local-server.tsx
 msgid "To set it up: in Configure AIOMetadata, open Watch tracking, turn on Jellyfin apps under You watch on, connect a service under And it's sent to, and save. Add AIOMetadata to your AIOStreams configuration as a Custom addon. This switch is on unless you turned it off."
 msgstr "To set it up: in Configure AIOMetadata, open Watch tracking, turn on Jellyfin apps under You watch on, connect a service under And it's sent to, and save. Add AIOMetadata to your AIOStreams configuration as a Custom addon. This switch is on unless you turned it off."
-=======
-#: src/lib/playback/links.ts
-msgid "YouTube video"
-msgstr "YouTube video"
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18

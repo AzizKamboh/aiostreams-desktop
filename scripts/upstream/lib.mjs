@@ -143,6 +143,44 @@ export function releaseLinks(tags, baseline, target, repository) {
   return links.sort((a, b) => a.kind.localeCompare(b.kind) || compareVersions(a.version, b.version));
 }
 
+/**
+ * Splits a gettext catalog (.po/.pot) into its header and entries, keyed by
+ * msgctxt + msgid. Entries are separated by blank lines, as Lingui writes them.
+ */
+function catalogEntries(text) {
+  const blocks = text.replace(/\r\n/g, '\n').split(/\n{2,}/).map((b) => b.replace(/^\n+|\n+$/g, '')).filter(Boolean);
+  const entries = new Map();
+  let header = null;
+  for (const block of blocks) {
+    const id = /^msgid "(.*)"$/m.exec(block)?.[1];
+    if (id === undefined) continue;
+    const context = /^msgctxt "(.*)"$/m.exec(block)?.[1] ?? '';
+    if (id === '' && !context) header ??= block;
+    else entries.set(`${context}\u0004${id}`, block);
+  }
+  return { header, entries };
+}
+
+/**
+ * Three-way merge of a message catalog where both sides added entries:
+ * upstream's catalog (theirs) as it is, plus the entries this repository
+ * added since the merge base (in ours, not in base) that upstream does not
+ * have. Upstream's additions, edits and removals of its own messages win;
+ * entries this repository removed stay removed. Order is upstream's, then
+ * ours in their own order, as the integration's entries already sit at the end.
+ */
+export function mergeCatalog(base, ours, theirs) {
+  const b = catalogEntries(base).entries;
+  const o = catalogEntries(ours).entries;
+  const t = catalogEntries(theirs);
+  const added = [...o].filter(([key]) => !b.has(key) && !t.entries.has(key)).map(([, block]) => block);
+  const kept = [...t.entries.values()];
+  return [t.header, ...kept, ...added].filter(Boolean).join('\n\n') + '\n';
+}
+
+/** Catalog files the sync merges itself (see mergeCatalog). */
+export const isMergedCatalog = (file) => /^packages\/web\/src\/locales\/[^/]+\.(po|pot)$/.test(file);
+
 /** Text that git leaves in a file with an unresolved conflict. */
 export function hasConflictMarkers(text) {
   return /^(<{7}|>{7}) /m.test(text) || /^<{7}$|^>{7}$/m.test(text);

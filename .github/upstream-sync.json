@@ -13,7 +13,7 @@
     "serverVersion": "2.38.1",
     "desktopVersion": "0.29.1",
     "integratedAt": "2026-12-05T14:34:43Z",
-    "status": "conflicted",
+    "status": "integrated",
     "changelogs": [
       "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.29.0",
       "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.29.1"

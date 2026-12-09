@@ -24,7 +24,6 @@ const REQUEST_LIMIT: Duration = Duration::from_secs(90);
 const RETRY_SECONDS: &[u64] = &[2, 5, 15, 30, 60];
 const MAX_REDIRECTS: usize = 10;
 const MAX_CONCURRENT: u32 = 4;
-<<<<<<< HEAD
 type AuthorizeUrl = dyn Fn(&str) -> String + Send + Sync;
 static AUTHORIZE_URL: OnceLock<Box<AuthorizeUrl>> = OnceLock::new();
 
@@ -33,11 +32,10 @@ static AUTHORIZE_URL: OnceLock<Box<AuthorizeUrl>> = OnceLock::new();
 pub fn set_url_authorizer(authorize: impl Fn(&str) -> String + Send + Sync + 'static) {
     let _ = AUTHORIZE_URL.set(Box::new(authorize));
 }
-=======
+
 /// How long a torrent may take to find its details and verify its first piece, or a usenet
 /// release to import.
 const HOLD_WAIT: Duration = Duration::from_secs(120);
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
 const EXTENSIONS: &[&str] = &[
     "mkv", "mp4", "m4v", "avi", "mov", "webm", "ts", "m2ts", "wmv", "flv", "mpg", "mpeg", "ogv",
     "3gp", "srt", "vtt", "ass", "ssa", "sub", "sup", "idx", "ttml", "jpg", "jpeg", "png", "webp",

@@ -251,7 +251,9 @@ try {
   pass('account saved with DPAPI, applied as AIOSTREAMS_AUTH after restart and accepted by the Usenet service check');
   // "Open Usenet providers" opens upstream's dashboard over the library.
   await until(() => connection.evaluate('(() => { const b = [...document.querySelectorAll("button")].find(b => b.innerText.includes("Open Usenet providers")); b?.click(); return !!b; })()'), '"Open Usenet providers" on the account-ready screen');
-  const browseEntry = 'document.querySelector("[data-ui=server-panel] iframe")?.contentDocument?.querySelector("[data-vertical-menu-item-button=Home]")';
+  // The Home entry the desktop adds to upstream's shared sidebar footer (lib/desktop-embed.ts).
+  const homeButtons = '[...(document.querySelector("[data-ui=server-panel] iframe")?.contentDocument?.querySelectorAll("button") ?? [])].filter((b) => b.textContent.trim() === "Home")';
+  const browseEntry = `${homeButtons}[0]`;
   await until(() => connection.evaluate(`!!${browseEntry}`), 'dashboard panel with Home entry', 60000);
   pass('real dashboard opens in the panel with its Home sidebar entry');
   await connection.evaluate("window.__panelMessages=[]; window.addEventListener('message', e => window.__panelMessages.push({ origin: e.origin, data: e.data })); true");
@@ -259,7 +261,7 @@ try {
   try {
     await until(() => connection.evaluate('!document.querySelector("[data-ui=server-panel] iframe")'), 'Home closes the panel', 15000);
   } catch (error) {
-    const detail = await connection.evaluate(`JSON.stringify({ messages: window.__panelMessages, entries: document.querySelector("[data-ui=server-panel] iframe")?.contentDocument?.querySelectorAll("[data-vertical-menu-item-button=Home]").length, path: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.location.pathname, inPanel: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.parent === window })`).catch(() => 'unavailable');
+    const detail = await connection.evaluate(`JSON.stringify({ messages: window.__panelMessages, entries: ${homeButtons}.length, path: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.location.pathname, inPanel: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.parent === window })`).catch(() => 'unavailable');
     throw new Error(`${error.message}; panel state ${detail}`);
   }
   // Ctrl+, opens it; typing in a field never does; Escape closes it.

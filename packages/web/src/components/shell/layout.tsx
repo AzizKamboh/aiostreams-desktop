@@ -399,16 +399,9 @@ export function WebLayout() {
                     style={topBar}
                     names={tabNames === 'shown'}
                     tv={nav === 'tv-top'}
-<<<<<<< HEAD
-                    // A row of named tabs fills up; these sit with the icons at its end.
-                    items={items.filter(
-                      (i) => i !== together && i !== playlists
-                    )}
-                    footerItems={[playlists, together, ...serverItems, settingsItem]}
-=======
-                    items={items}
+                    // AIOStreams Integrated: the bar shows what fits, the account menu the rest.
+                    items={[...items, ...serverItems]}
                     settings={settingsItem}
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
                     you={you}
                   />
                 )}

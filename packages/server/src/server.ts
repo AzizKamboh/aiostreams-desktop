@@ -1,5 +1,4 @@
-<<<<<<< HEAD
-﻿import app, { embeddedDesktop } from './app.js';
+import app, { embeddedDesktop } from './app.js';
 // AIOStreams Integrated hooks; each is a no-op outside the desktop app.
 import {
   announceDesktopReady,
@@ -7,9 +6,6 @@ import {
   secureDesktopUpgrades,
   watchDesktopStdin,
 } from './desktop.js';
-=======
-import app from './app.js';
->>>>>>> 58359e86fd8ed006bc017c82391b70681a8aac18
 import {
   attachJellyfinWebSocket,
   registerJellyfinTasks,

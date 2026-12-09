@@ -4,6 +4,8 @@ import { BiSearch } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Drawer } from '@aiostreams/ui/drawer';
 import { useStatus } from '@/context/status';
+// AIOStreams Integrated: a "Home" entry inside the desktop app only.
+import { desktopFooterItems } from '@/lib/desktop-embed';
 
 /** Shared by every sidebar, so one swapped in starts as the last one was. */
 function sidebarStore<T>(read: () => T, write: (value: T) => void) {
@@ -99,7 +101,7 @@ export function SidebarFooter({ items }: { items: FooterItem[] }) {
   const rail = useRail();
   return (
     <div className="space-y-0.5">
-      {items.map(({ label, icon: Icon, onClick }) => (
+      {[...desktopFooterItems(), ...items].map(({ label, icon: Icon, onClick }) => (
         <button
           key={label}
           type="button"
