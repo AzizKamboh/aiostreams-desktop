@@ -26,7 +26,6 @@
     "sha256": "0ac7317a08c3f3beebbb9b6d90f5b77352569f0a33a54a15ef6aaabc82899b7c"
   },
   "rust": "1.99.1",
-  "pnpm": "11.0.8",
   "velopack": "1.2.158",
   "cargoAbout": "0.9.2"
 }

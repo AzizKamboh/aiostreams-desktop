@@ -10,7 +10,7 @@ the build machine. The first packaging target is Windows x64.
 
 Use a native Windows x64 machine with PowerShell 7, Git, 7-Zip, Visual Studio
 2022 or later C++ build tools and Windows SDK, .NET SDK 9, Rust 1.99.1, Node
-24.18.1, and pnpm 11.0.8. Install MSYS2 with its MINGW64 GCC, make, curl, tar
+24.18.1, and the pnpm version in `package.json` (`packageManager`, set by upstream). Install MSYS2 with its MINGW64 GCC, make, curl, tar
 and zlib packages. The workflow `.github/workflows/embedded-desktop.yml`
 installs these tools on a Windows runner and uploads artifacts without
 publishing a release.

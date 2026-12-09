@@ -50,8 +50,10 @@ Push-Location $root
 try {
   $nodeVersion = (& node --version).TrimStart('v')
   if ($nodeVersion -ne $pins.node.version) { throw "Build with Node $($pins.node.version), found $nodeVersion." }
+  # pnpm follows upstream: packageManager in package.json, updated by upstream syncs.
+  $wantedPnpm = ((Get-Content package.json -Raw | ConvertFrom-Json).packageManager -replace '^pnpm@', '') -replace '\+.*$', ''
   $pnpmVersion = (& pnpm --version).Trim()
-  if ($pnpmVersion -ne $pins.pnpm) { throw "Build with pnpm $($pins.pnpm), found $pnpmVersion." }
+  if ($pnpmVersion -ne $wantedPnpm) { throw "Build with pnpm $wantedPnpm (packageManager in package.json), found $pnpmVersion." }
   if (-not $SkipBuild) {
     Checked { pnpm install --frozen-lockfile }
     # No build-time analytics account is compiled into either frontend.
