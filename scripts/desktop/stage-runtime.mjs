@@ -28,6 +28,21 @@ if (mode === 'prepare') {
   for (const pkg of packages) {
     copy(path.join(repo, 'packages', pkg, 'package.json'), path.join(runtime, 'packages', pkg, 'package.json'));
   }
+  // pnpm (11.28 and later) refuses a frozen install while the lockfile records
+  // a workspace project with no package.json. The other projects come along as
+  // manifests only, without their scripts so nothing of theirs runs; what they
+  // add to the install is removed by finalize, which keeps only what the server
+  // and core packages load.
+  const lock = fs.readFileSync(path.join(repo, 'pnpm-lock.yaml'), 'utf8');
+  const importers = lock.slice(lock.indexOf('\nimporters:'), lock.indexOf('\npackages:'));
+  for (const [, project] of importers.matchAll(/^ {2}(packages\/[^:\s]+):\s*$/gm)) {
+    const name = project.slice('packages/'.length);
+    if (packages.includes(name)) continue;
+    const manifest = JSON.parse(fs.readFileSync(path.join(repo, project, 'package.json'), 'utf8'));
+    delete manifest.scripts;
+    fs.mkdirSync(path.join(runtime, project), { recursive: true });
+    fs.writeFileSync(path.join(runtime, project, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
+  }
   for (const pkg of ['server', 'core', 'frontend', 'web']) {
     copy(path.join(repo, 'packages', pkg, 'dist'), path.join(runtime, 'packages', pkg, 'dist'));
   }
