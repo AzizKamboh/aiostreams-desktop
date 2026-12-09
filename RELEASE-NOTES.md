@@ -13,8 +13,9 @@ Automatic release after 0.5.2: upstream AIOStreams and AIOMetadata updates and f
   (v1.2.2) and the server starts it when needed. Usenet providers and
   settings move to the engine; upstream removed the old performance profiles
   and some verification settings.
-- **Home** in the Dashboard and configuration sidebars now comes from one
-  shared place, so it is in every sidebar of the new layout.
+- **Home** is now always at the top left of the Dashboard and configuration
+  panel, whatever its layout: upstream's new Dashboard folds its sidebar away
+  in windows narrower than 1024 pixels. Home stays in the sidebars too.
 - Behind the scenes: upstream syncs now merge the message catalogs and keep
   the engine on upstream's version by themselves, and CI uses upstream's pnpm
   version.

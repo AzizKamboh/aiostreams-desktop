@@ -31,7 +31,8 @@ export interface DesktopShell {
 
 export const DASHBOARD_PATH = '/dashboard';
 export const CONFIGURE_PATH = '/stremio/configure';
-export const USENET_PROVIDERS_PATH = '/dashboard/usenet/providers';
+// Upstream moved the providers page under the engine in desktop-v0.29.0.
+export const USENET_PROVIDERS_PATH = '/dashboard/engine/providers';
 
 let shell: DesktopShell | null = null;
 const listeners = new Set<() => void>();
