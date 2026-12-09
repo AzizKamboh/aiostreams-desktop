@@ -4,6 +4,21 @@
 
 Automatic release after 0.5.2: upstream AIOStreams and AIOMetadata updates and fixes. The release page lists the upstream changes.
 
+- **Upstream desktop 0.29.1** (from 0.28.0): a reworked configuration page
+  (the classic layout is gone) and Dashboard, link playback, and upstream's
+  other changes; see the release page.
+- **New: the AIOStreams engine is built in.** Upstream now streams torrents
+  and Usenet releases through a separate program, the AIOStreams engine,
+  instead of inside the server. The app ships its official Windows build
+  (v1.2.2) and the server starts it when needed. Usenet providers and
+  settings move to the engine; upstream removed the old performance profiles
+  and some verification settings.
+- **Home** in the Dashboard and configuration sidebars now comes from one
+  shared place, so it is in every sidebar of the new layout.
+- Behind the scenes: upstream syncs now merge the message catalogs and keep
+  the engine on upstream's version by themselves, and CI uses upstream's pnpm
+  version.
+
 ## 0.5.2
 
 Automatic release after 0.5.1: upstream AIOStreams and AIOMetadata updates and fixes. The release page lists the upstream changes.

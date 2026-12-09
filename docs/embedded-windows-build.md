@@ -78,9 +78,9 @@ web/                             bundled browsing UI
 webview2/                        fixed Microsoft WebView2 runtime
 backend/node.exe
 backend/bin/ffprobe.exe
+backend/bin/aiostreams-engine.exe  AIOStreams engine (torrents, usenet; runtime-pins.json `engine`)
 backend/app/packages/server/dist/
 backend/app/packages/core/dist/
-backend/app/packages/crypto/
 backend/app/packages/frontend/dist/
 backend/app/packages/web/dist/
 backend/app/node_modules/         production dependencies; no junctions
@@ -104,15 +104,27 @@ The production dependency stage uses pnpm's hoisted linker and replaces
 workspace junctions with package entry points targeting the retained
 monorepo paths. It therefore survives zip extraction and does not depend on
 the build machine, administrator privileges, or Windows Developer Mode.
-Finalize then keeps only the packages Node can reach from the server, core
-and crypto packages (pnpm's hoisted install of the workspace lockfile also
+Finalize then keeps only the packages Node can reach from the server and
+core packages (pnpm's hoisted install of the workspace lockfile also
 places the docs site's and build tools' packages, about half the payload) and
 removes files nothing loads at run time: source maps, type declarations,
 Markdown other than licences, and native build leftovers. Licence and notice
 files stay, and `third-party-node-packages.json` lists the shipped packages.
-The optional crypto acceleration addon retains upstream's Node crypto
-fallback. Native SQLite, bcrypt, and yencode must load under bundled Node;
-the smoke test fails packaging if the server cannot start.
+Native SQLite and bcrypt must load under bundled Node; the smoke test fails
+packaging if the server cannot start.
+
+Since `desktop-v0.29.0`, upstream's server streams torrents and usenet
+releases through a separate program, the AIOStreams engine
+(github.com/AIOStreams/engine, AGPL-3.0), which it starts itself from
+`ENGINE_PATH`. The package ships its official Windows build at the version
+upstream's Dockerfile pins (`ARG ENGINE_VERSION`), checked against the pinned
+SHA-256, with its licence (`licenses/engine`) and exact source
+(`source/aiostreams-engine-<version>-source.tar.gz`, `git archive` of the
+pinned commit). The desktop app sets `ENGINE_PATH` to it. The smoke test
+checks the server starts it and that it reports the pinned version. Upstream
+Sync moves the pin when upstream's `ENGINE_VERSION` changes
+(`scripts/upstream/engine.mjs update`), and Pull Request CI fails while they
+differ (`engine.mjs check`).
 
 ## Windows-specific boundaries
 

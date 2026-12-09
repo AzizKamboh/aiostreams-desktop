@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import {
+  engineVersionFromDockerfile,
+  sha256FromSums,
   isMergedCatalog,
   mergeCatalog,
   chooseTarget,
@@ -181,4 +183,17 @@ test('only the web app catalogs are merged automatically', () => {
   assert.equal(isMergedCatalog('packages/web/src/locales/sub/x.po'), false);
   assert.equal(isMergedCatalog('packages/frontend/src/locales/en-GB.po'), false);
   assert.equal(isMergedCatalog('packages/web/src/app.tsx'), false);
+});
+
+test("the engine version is read from upstream's Dockerfile", () => {
+  assert.equal(engineVersionFromDockerfile('# x\nARG ENGINE_FROM=release\nARG ENGINE_VERSION=v1.2.2\nFROM a'), 'v1.2.2');
+  assert.equal(engineVersionFromDockerfile('ARG ENGINE_VERSION=latest\n'), null);
+  assert.equal(engineVersionFromDockerfile('FROM node\n'), null);
+});
+
+test('an asset checksum is taken from SHA256SUMS by its exact name', () => {
+  const sums = `${'a'.repeat(64)}  aiostreams-engine-windows-arm64.zip\n${'b'.repeat(64)}  aiostreams-engine-windows-amd64.zip\n${'c'.repeat(64)} *other.zip\n`;
+  assert.equal(sha256FromSums(sums, 'aiostreams-engine-windows-amd64.zip'), 'b'.repeat(64));
+  assert.equal(sha256FromSums(sums, 'other.zip'), 'c'.repeat(64));
+  assert.equal(sha256FromSums(sums, 'missing.zip'), null);
 });

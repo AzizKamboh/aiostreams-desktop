@@ -15,7 +15,8 @@ const copy = (from, to) => {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.cpSync(from, to, { recursive: true, dereference: true });
 };
-const packages = ['server', 'core', 'crypto'];
+// Upstream removed packages/crypto (its AES addon) in desktop-v0.29.0.
+const packages = ['server', 'core'];
 
 if (mode === 'prepare') {
   if (fs.existsSync(runtime)) throw new Error(`Runtime directory must be fresh: ${runtime}`);
@@ -27,21 +28,10 @@ if (mode === 'prepare') {
   for (const pkg of packages) {
     copy(path.join(repo, 'packages', pkg, 'package.json'), path.join(runtime, 'packages', pkg, 'package.json'));
   }
-  // The optional crypto addon was built on the build machine; end-user payloads
-  // contain its binary or use upstream's node:crypto fallback, never node-gyp.
-  const cryptoJson = path.join(runtime, 'packages/crypto/package.json');
-  const cryptoPackage = JSON.parse(fs.readFileSync(cryptoJson, 'utf8'));
-  delete cryptoPackage.scripts;
-  fs.writeFileSync(cryptoJson, JSON.stringify(cryptoPackage, null, 2) + '\n');
   for (const pkg of ['server', 'core', 'frontend', 'web']) {
     copy(path.join(repo, 'packages', pkg, 'dist'), path.join(runtime, 'packages', pkg, 'dist'));
   }
   copy(path.join(repo, 'packages/server/src/static'), path.join(runtime, 'packages/server/dist/static'));
-  for (const file of ['index.js', 'index.d.ts']) {
-    copy(path.join(repo, 'packages/crypto', file), path.join(runtime, 'packages/crypto', file));
-  }
-  const native = path.join(repo, 'packages/crypto/build/Release/aios_crypto.node');
-  if (fs.existsSync(native)) copy(native, path.join(runtime, 'packages/crypto/build/Release/aios_crypto.node'));
   copy(path.join(repo, 'packages/web/dist-standalone'), path.join(stage, 'web'));
   console.log('Runtime sources staged. Install production dependencies with node-linker=hoisted, then finalize.');
 } else {
@@ -113,7 +103,7 @@ if (mode === 'prepare') {
  * lockfile also places packages no shipped package depends on (the docs site's
  * Next.js and Fumadocs, build tools such as Vite and esbuild, icon sets), about
  * half of the payload. Walk the dependencies Node would resolve from the
- * server, core and crypto packages, delete every package outside that set, and
+ * server and core packages, delete every package outside that set, and
  * drop files nothing loads at run time: source maps, type declarations and
  * native build leftovers. Licence and notice files always stay.
  */
