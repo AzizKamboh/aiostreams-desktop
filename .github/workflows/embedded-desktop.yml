@@ -44,7 +44,6 @@ on:
       - 'packages/web/**'
       - 'packages/frontend/**'
       - 'packages/ui/**'
-      - 'packages/crypto/**'
       - 'scripts/desktop/**'
       - 'scripts/release/**'
       - 'pnpm-lock.yaml'
@@ -107,8 +106,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 11.0.8
+        # No version: it follows packageManager in package.json, which upstream
+        # syncs update (the action refuses two different versions).
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.23.0
@@ -159,8 +158,9 @@ jobs:
           $node = Join-Path $PWD '.embedded-build/stage/backend/node.exe'
           $runtime = Join-Path $PWD '.embedded-build/stage/backend/app'
           $probe = Join-Path $PWD '.embedded-build/stage/backend/bin/ffprobe.exe'
+          $engine = Join-Path $PWD '.embedded-build/stage/backend/bin/aiostreams-engine.exe'
           $env:PATH = "$env:SystemRoot/system32;$env:SystemRoot"
-          & $node scripts/desktop/smoke.mjs --app-root $runtime --node $node --ffprobe $probe
+          & $node scripts/desktop/smoke.mjs --app-root $runtime --node $node --ffprobe $probe --engine $engine
           if ($LASTEXITCODE -ne 0) { throw 'Packaged runtime smoke test failed.' }
           & $node scripts/desktop/aiometadata/smoke.mjs --stage (Join-Path $PWD '.embedded-build/stage') --node $node
           if ($LASTEXITCODE -ne 0) { throw 'Packaged AIOMetadata smoke test failed.' }

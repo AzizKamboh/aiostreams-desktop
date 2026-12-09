@@ -7,22 +7,23 @@
     "desktopTagPattern": "^desktop-v(\\d+\\.\\d+\\.\\d+)$"
   },
   "baseline": {
-    "ref": "desktop-v0.28.0",
-    "commit": "cc832779233cb3daf439d8f650ccc0d8f89bbbb6",
-    "commitTime": "2026-11-21T14:43:21Z",
+    "ref": "desktop-v0.29.1",
+    "commit": "58359e86fd8ed006bc017c82391b70681a8aac18",
+    "commitTime": "2026-12-04T16:31:31Z",
     "serverVersion": "2.38.1",
-    "desktopVersion": "0.28.0",
-    "integratedAt": "2026-11-22T13:29:07Z",
+    "desktopVersion": "0.29.1",
+    "integratedAt": "2026-12-05T14:34:43Z",
     "status": "integrated",
     "changelogs": [
-      "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.28.0"
+      "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.29.0",
+      "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.29.1"
     ]
   },
   "blocked": [],
   "previous": {
-    "ref": "desktop-v0.27.0",
-    "commit": "d3a285c94b8b6896bb86f0e40ed69c848134e131",
+    "ref": "desktop-v0.28.0",
+    "commit": "cc832779233cb3daf439d8f650ccc0d8f89bbbb6",
     "serverVersion": "2.38.1",
-    "desktopVersion": "0.27.0"
+    "desktopVersion": "0.28.0"
   }
 }

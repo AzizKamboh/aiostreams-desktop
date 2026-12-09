@@ -322,7 +322,8 @@ function EmbeddedContent({
         const playback = playbackNow();
         const player = activeDesktopPlayer();
         if (playback && !playback.mini && onPlayerPage() && canMinimise()) {
-          minimisePlayback(to.item(playback.itemId));
+          // A link (upstream's LinkPlayback) has no title page to go back to.
+          minimisePlayback('itemId' in playback ? to.item(playback.itemId) : to.home);
         } else if (player && !player.state.paused && !playback?.mini) {
           player.setPaused(true);
           pausedForPanel.current = true;
@@ -397,6 +398,14 @@ function EmbeddedContent({
     [openServer]
   );
 
+  /** Closes the panel and shows the library's home page, unless a title plays full size. */
+  const goHome = React.useCallback(() => {
+    closePanel();
+    const playback = playbackNow();
+    // A title in the mini player plays on over the home page.
+    if (!playback || playback.mini) navigate(to.home);
+  }, [closePanel]);
+
   // "Home" in the dashboard and configuration sidebars closes the panel and,
   // unless something is playing, goes to the library's home page.
   React.useEffect(() => {
@@ -409,11 +418,8 @@ function EmbeddedContent({
         typeof data === 'object' &&
         (data as { type?: unknown }).type === CLOSE_PANEL_EVENT
       ) {
-        const home = (data as { home?: unknown }).home === true;
-        closePanel();
-        const playback = playbackNow();
-        // A title in the mini player plays on over the home page.
-        if (home && (!playback || playback.mini)) navigate(to.home);
+        if ((data as { home?: unknown }).home === true) goHome();
+        else closePanel();
       }
     };
     window.addEventListener(CLOSE_PANEL_EVENT, closePanel);
@@ -422,7 +428,7 @@ function EmbeddedContent({
       window.removeEventListener(CLOSE_PANEL_EVENT, closePanel);
       window.removeEventListener('message', onMessage);
     };
-  }, [closePanel]);
+  }, [closePanel, goHome]);
 
   const onKey = React.useCallback(
     (event: KeyboardEvent, inPanel: boolean) => {
@@ -535,6 +541,7 @@ function EmbeddedContent({
         <ServerPanel
           src={`${origin}${panel}`}
           onKey={(event) => onKey(event, true)}
+          onHome={goHome}
         />
       )}
       {local && state.newCredential && !credentialShown ? (
@@ -592,9 +599,12 @@ function EmbeddedContent({
 function ServerPanel({
   src,
   onKey,
+  onHome,
 }: {
   src: string;
   onKey(event: KeyboardEvent): void;
+  /** Back to the library's home page. */
+  onHome(): void;
 }) {
   const frame = React.useRef<HTMLIFrameElement>(null);
   const [failed, setFailed] = React.useState(false);
@@ -623,6 +633,17 @@ function ServerPanel({
       className="fixed inset-0 z-[70] flex flex-col bg-[#101014] pt-10"
       style={hole ? { clipPath: hole } : undefined}
     >
+      {/* In the window's top strip, so it stays whatever layout the dashboard
+          uses (narrow windows fold its sidebar, and Home with it, away). */}
+      <button
+        type="button"
+        data-ui="panel-home"
+        onClick={onHome}
+        className="absolute left-3 top-1.5 flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm text-gray-300 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"
+      >
+        <span aria-hidden>←</span>
+        {t`Home`}
+      </button>
       {failed && (
         <div
           role="alert"

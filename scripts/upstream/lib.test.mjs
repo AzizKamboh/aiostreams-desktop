@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import {
+  engineVersionFromDockerfile,
+  sha256FromSums,
+  isMergedCatalog,
+  mergeCatalog,
   chooseTarget,
   classifyChanges,
   compareVersions,
@@ -143,4 +147,53 @@ test('the report names conflicts, hooks and the review requirement', () => {
   assert.match(report, /PROTOCOL_VERSION/);
   assert.match(report, /24\.18\.1 → 24\.19\.0/);
   assert.match(report, /Review required/);
+});
+
+const po = (...ids) => ['msgid ""\nmsgstr ""\n"Language: en-GB\\n"', ...ids.map((id) => `#: src/x.tsx\nmsgid "${id}"\nmsgstr "${id}"`)].join('\n\n') + '\n';
+
+test('catalogs merge: upstream as it is, plus the entries this repository added', () => {
+  const base = po('Up A', 'Up B');
+  const ours = po('Up A', 'Up B', 'Ours 1', 'Ours 2');
+  const theirs = po('Up A', 'Up C');
+  const merged = mergeCatalog(base, ours, theirs);
+  assert.equal(merged, po('Up A', 'Up C', 'Ours 1', 'Ours 2'));
+});
+
+test('catalog merge: no duplicate when upstream adds the same message, and removals stay removed', () => {
+  const base = po('Up A', 'Ours old');
+  const ours = po('Up A', 'Shared');
+  const theirs = po('Up A', 'Ours old', 'Shared', 'Up D');
+  const merged = mergeCatalog(base, ours, theirs);
+  // Upstream's copy of "Shared" wins; "Ours old" is upstream's to keep in its file.
+  assert.equal(merged, po('Up A', 'Ours old', 'Shared', 'Up D'));
+  assert.equal((merged.match(/msgid "Shared"/g) ?? []).length, 1);
+});
+
+test('catalog merge keeps message contexts apart and the result has no conflict markers', () => {
+  const ctx = (c, id) => `msgctxt "${c}"\nmsgid "${id}"\nmsgstr "${id}"`;
+  const head = 'msgid ""\nmsgstr ""';
+  const merged = mergeCatalog([head, ctx('a', 'Open')].join('\n\n'), [head, ctx('a', 'Open'), ctx('b', 'Open')].join('\n\n'), [head, ctx('a', 'Open')].join('\n\n'));
+  assert.equal((merged.match(/msgid "Open"/g) ?? []).length, 2);
+  assert.equal(hasConflictMarkers(merged), false);
+});
+
+test('only the web app catalogs are merged automatically', () => {
+  assert.equal(isMergedCatalog('packages/web/src/locales/en-GB.po'), true);
+  assert.equal(isMergedCatalog('packages/web/src/locales/messages.pot'), true);
+  assert.equal(isMergedCatalog('packages/web/src/locales/sub/x.po'), false);
+  assert.equal(isMergedCatalog('packages/frontend/src/locales/en-GB.po'), false);
+  assert.equal(isMergedCatalog('packages/web/src/app.tsx'), false);
+});
+
+test("the engine version is read from upstream's Dockerfile", () => {
+  assert.equal(engineVersionFromDockerfile('# x\nARG ENGINE_FROM=release\nARG ENGINE_VERSION=v1.2.2\nFROM a'), 'v1.2.2');
+  assert.equal(engineVersionFromDockerfile('ARG ENGINE_VERSION=latest\n'), null);
+  assert.equal(engineVersionFromDockerfile('FROM node\n'), null);
+});
+
+test('an asset checksum is taken from SHA256SUMS by its exact name', () => {
+  const sums = `${'a'.repeat(64)}  aiostreams-engine-windows-arm64.zip\n${'b'.repeat(64)}  aiostreams-engine-windows-amd64.zip\n${'c'.repeat(64)} *other.zip\n`;
+  assert.equal(sha256FromSums(sums, 'aiostreams-engine-windows-amd64.zip'), 'b'.repeat(64));
+  assert.equal(sha256FromSums(sums, 'other.zip'), 'c'.repeat(64));
+  assert.equal(sha256FromSums(sums, 'missing.zip'), null);
 });

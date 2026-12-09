@@ -50,8 +50,10 @@ Push-Location $root
 try {
   $nodeVersion = (& node --version).TrimStart('v')
   if ($nodeVersion -ne $pins.node.version) { throw "Build with Node $($pins.node.version), found $nodeVersion." }
+  # pnpm follows upstream: packageManager in package.json, updated by upstream syncs.
+  $wantedPnpm = ((Get-Content package.json -Raw | ConvertFrom-Json).packageManager -replace '^pnpm@', '') -replace '\+.*$', ''
   $pnpmVersion = (& pnpm --version).Trim()
-  if ($pnpmVersion -ne $pins.pnpm) { throw "Build with pnpm $($pins.pnpm), found $pnpmVersion." }
+  if ($pnpmVersion -ne $wantedPnpm) { throw "Build with pnpm $wantedPnpm (packageManager in package.json), found $pnpmVersion." }
   if (-not $SkipBuild) {
     Checked { pnpm install --frozen-lockfile }
     # No build-time analytics account is compiled into either frontend.
@@ -121,6 +123,28 @@ try {
   Copy-Item "$work/ffmpeg/COPYING.LGPLv2.1", "$work/ffmpeg/LICENSE.md" "$stage/licenses/ffmpeg"
   Copy-Item "$work/ffmpeg-8.1.3.tar.xz" "$stage/source/ffmpeg-8.1.3.tar.xz"
 
+  # AIOStreams engine: the program upstream's server runs for torrents and
+  # usenet (ENGINE_PATH, set by the desktop app). The official Windows build of
+  # the version upstream pins, checked against its pinned SHA-256; its licence
+  # and exact source (AGPL-3.0) ship beside it. See docs/embedded-windows-build.md.
+  $enginePin = $pins.engine
+  $engineZip = Download-Pinned $enginePin "aiostreams-engine-$($enginePin.version)-windows-amd64.zip"
+  $engineOut = Join-Path $work 'engine-unpacked'
+  if (Test-Path $engineOut) { Remove-Item $engineOut -Recurse -Force }
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($engineZip, $engineOut)
+  $engineExe = Join-Path $engineOut 'aiostreams-engine.exe'
+  if (-not (Test-Path $engineExe)) { throw "Extracting $engineZip produced no aiostreams-engine.exe." }
+  Copy-Item $engineExe "$stage/backend/bin/aiostreams-engine.exe"
+  $engineSrc = Join-Path $work 'engine-src'
+  if (-not (Test-Path "$engineSrc/.git")) { New-Item -ItemType Directory -Force $engineSrc | Out-Null; Checked { git -C $engineSrc init --quiet } }
+  Checked { git -C $engineSrc fetch --quiet --depth 1 --no-tags $enginePin.repository $enginePin.commit }
+  $engineHead = (& git -C $engineSrc rev-parse FETCH_HEAD).Trim()
+  if ($engineHead -ne $enginePin.commit) { throw "Engine source is $engineHead, expected $($enginePin.commit)." }
+  New-Item -ItemType Directory -Force "$stage/licenses/engine" | Out-Null
+  Checked { git -C $engineSrc archive --format=tar.gz "--prefix=aiostreams-engine-$($enginePin.version)/" -o "$stage/source/aiostreams-engine-$($enginePin.version)-source.tar.gz" $enginePin.commit }
+  & git -C $engineSrc show "$($enginePin.commit):LICENSE" | Set-Content -Encoding utf8 "$stage/licenses/engine/LICENSE"
+  if ($LASTEXITCODE -ne 0) { throw 'Could not read the engine licence.' }
+
   if ($BundleWebView2) {
   $webviewCab = Download-Pinned $pins.webview2 "webview2-$($pins.webview2.version)-x64.cab"
   $webviewOut = Join-Path $work 'webview-unpacked'
@@ -144,7 +168,7 @@ try {
   Checked { node scripts/desktop/archive-source.mjs "$stage/source/aiostreams-integrated-source.tar.gz" }
   Copy-Item "$stage/source/aiostreams-integrated-source.tar.gz" $releases
   if (-not $SkipSmoke) {
-    Checked { & "$stage/backend/node.exe" scripts/desktop/smoke.mjs --app-root "$stage/backend/app" --node "$stage/backend/node.exe" --ffprobe "$stage/backend/bin/ffprobe.exe" }
+    Checked { & "$stage/backend/node.exe" scripts/desktop/smoke.mjs --app-root "$stage/backend/app" --node "$stage/backend/node.exe" --ffprobe "$stage/backend/bin/ffprobe.exe" --engine "$stage/backend/bin/aiostreams-engine.exe" }
     Checked { & "$stage/backend/node.exe" scripts/desktop/aiometadata/smoke.mjs --stage $stage --node "$stage/backend/node.exe" }
     $env:AIOSTREAMS_TEST_NODE = Join-Path $stage 'backend/node.exe'
     Push-Location packages/desktop

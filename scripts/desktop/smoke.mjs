@@ -23,6 +23,8 @@ function option(name, fallback) {
 const appRoot = path.resolve(option('--app-root', path.join(here, '../..')));
 const node = path.resolve(option('--node', process.execPath));
 const ffprobe = option('--ffprobe', null);
+// The bundled AIOStreams engine (torrents, usenet); its run is checked when given.
+const engine = option('--engine', null);
 const ffmpeg = option('--ffmpeg', null);
 const dataRoot = await mkdtemp(path.join(tmpdir(), 'AIOStreams smoke 空間 '));
 const secret = randomBytes(32).toString('hex');
@@ -81,6 +83,7 @@ function launch(port, dir = dataRoot) {
       WATCH_STATE_REPORT_ENABLED: 'false', WATCH_STATE_PULL_ENABLED: 'false',
       ALLOW_PRIVATE_URLS: 'true', LOG_LEVEL: 'warn',
       ...(ffprobe ? { FFPROBE_PATH: path.resolve(ffprobe) } : {}),
+      ...(engine ? { ENGINE_PATH: path.resolve(engine) } : {}),
     },
   });
   const state = { child, token, base, port, output: '', ready: false, exited: false, code: null, error: null, cookie: '' };
@@ -170,7 +173,7 @@ async function verifySaved(state, uuid) {
   await login(state);
   const exported = await json(state, '/api/v1/dashboard/settings/export');
   assert.equal(exported.data.settings['branding.addonName'], 'Desktop smoke 空間');
-  assert.equal(exported.data.settings['usenet.performanceProfile'], 'conservative');
+  assert.equal(exported.data.settings['branding.allowSearchIndexing'], true);
   const config = await json(state, '/api/v1/user?raw=true', {
     headers: { Authorization: `Basic ${Buffer.from(`${uuid}:${password}`).toString('base64')}` },
   });
@@ -249,7 +252,7 @@ try {
   pass('user AIOSTREAMS_AUTH account passes the built-in Usenet service check; internal dashboard account kept');
   await login(current);
   const imported = await json(current, '/api/v1/dashboard/settings/import/json', {
-    method: 'POST', body: JSON.stringify({ settings: { 'branding.addonName': 'Desktop smoke 空間', 'usenet.performanceProfile': 'conservative' } }),
+    method: 'POST', body: JSON.stringify({ settings: { 'branding.addonName': 'Desktop smoke 空間', 'branding.allowSearchIndexing': true } }),
   });
   assert.deepEqual(imported.data.failed, []);
   assert.equal(imported.data.imported.length, 2);
@@ -305,6 +308,20 @@ try {
     assert.ok(probeStreams.some((stream) => stream.codec_type === 'video'));
     assert.ok(probeStreams.some((stream) => stream.codec_type === 'audio'));
     pass('ffprobe reads video and audio through the embedded backend');
+  }
+  if (engine) {
+    // Testing a usenet provider starts the engine program (upstream starts it
+    // on demand); a closed local port makes the test itself fail quickly.
+    const tested = await json(current, '/api/v1/dashboard/usenet/providers/test', {
+      method: 'POST', body: JSON.stringify({ host: '127.0.0.1', port: 1 }),
+    });
+    assert.equal(tested.data.ok, false);
+    assert.doesNotMatch(String(tested.data.error ?? ''), /not running|not found/i, `Engine did not start: ${tested.data.error}`);
+    const status = await json(current, '/api/v1/dashboard/engine/status');
+    const pinned = JSON.parse(await readFile(path.join(here, 'runtime-pins.json'), 'utf8')).engine.version;
+    assert.equal(status.data.program.running, true, `Engine not running: ${status.data.program.error}`);
+    assert.equal(status.data.program.info?.version?.replace(/^v/, ''), pinned, 'Engine version differs from runtime-pins.json');
+    pass(`bundled AIOStreams engine ${pinned} starts and answers the server (torrents and usenet)`);
   }
   if (ffmpeg) {
     // Optional developer-side decode check. The installed application uses mpv;

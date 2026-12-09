@@ -251,17 +251,34 @@ try {
   pass('account saved with DPAPI, applied as AIOSTREAMS_AUTH after restart and accepted by the Usenet service check');
   // "Open Usenet providers" opens upstream's dashboard over the library.
   await until(() => connection.evaluate('(() => { const b = [...document.querySelectorAll("button")].find(b => b.innerText.includes("Open Usenet providers")); b?.click(); return !!b; })()'), '"Open Usenet providers" on the account-ready screen');
-  const browseEntry = 'document.querySelector("[data-ui=server-panel] iframe")?.contentDocument?.querySelector("[data-vertical-menu-item-button=Home]")';
-  await until(() => connection.evaluate(`!!${browseEntry}`), 'dashboard panel with Home entry', 60000);
+  const frameDoc = 'document.querySelector("[data-ui=server-panel] iframe")?.contentDocument';
+  const panelOpen = '!!document.querySelector("[data-ui=server-panel] iframe")';
+  // The Home entry the desktop adds to upstream's shared sidebar footer
+  // (frontend/src/lib/desktop-embed.ts). Narrow windows fold that sidebar into
+  // a drawer (as on the runner's 1024-pixel screen); it is opened to reach Home.
+  const homeButtons = `[...(${frameDoc}?.querySelectorAll("button") ?? [])].filter((b) => b.textContent.trim() === "Home")`;
+  const sidebarHome = `${homeButtons}[0]`;
+  const drawerButton = `${frameDoc}?.querySelector('button[aria-label="All pages"]')`;
+  await until(() => connection.evaluate(`!!(${sidebarHome}) || !!(${drawerButton})`), 'dashboard panel with its sidebar or page drawer', 60000);
+  if (!(await connection.evaluate(`!!(${sidebarHome})`))) {
+    await connection.evaluate(`${drawerButton}.click(), true`);
+  }
+  await until(() => connection.evaluate(`!!(${sidebarHome})`), 'dashboard panel with Home entry', 15000);
   pass('real dashboard opens in the panel with its Home sidebar entry');
   await connection.evaluate("window.__panelMessages=[]; window.addEventListener('message', e => window.__panelMessages.push({ origin: e.origin, data: e.data })); true");
-  await connection.evaluate(`${browseEntry}.click(), true`);
+  await connection.evaluate(`${sidebarHome}.click(), true`);
   try {
-    await until(() => connection.evaluate('!document.querySelector("[data-ui=server-panel] iframe")'), 'Home closes the panel', 15000);
+    await until(() => connection.evaluate(`!${panelOpen}`), 'Home closes the panel', 15000);
   } catch (error) {
-    const detail = await connection.evaluate(`JSON.stringify({ messages: window.__panelMessages, entries: document.querySelector("[data-ui=server-panel] iframe")?.contentDocument?.querySelectorAll("[data-vertical-menu-item-button=Home]").length, path: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.location.pathname, inPanel: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.parent === window })`).catch(() => 'unavailable');
+    const detail = await connection.evaluate(`JSON.stringify({ messages: window.__panelMessages, entries: ${homeButtons}.length, width: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.innerWidth, path: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.location.pathname, inPanel: document.querySelector("[data-ui=server-panel] iframe")?.contentWindow?.parent === window })`).catch(() => 'unavailable');
     throw new Error(`${error.message}; panel state ${detail}`);
   }
+  // The panel's own Home button (top strip), there whatever the dashboard's layout.
+  await connection.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', code: 'Comma', ctrlKey: true, bubbles: true })), true");
+  await until(() => connection.evaluate(panelOpen), 'Ctrl+, opens the dashboard again');
+  await until(() => connection.evaluate('!!document.querySelector("[data-ui=panel-home]")'), "the panel's own Home button");
+  await connection.evaluate('document.querySelector("[data-ui=panel-home]").click(), true');
+  await until(() => connection.evaluate(`!${panelOpen}`), "the panel's Home button closes the panel", 15000);
   // Ctrl+, opens it; typing in a field never does; Escape closes it.
   await connection.evaluate("(() => { const input = document.createElement('input'); document.body.append(input); input.focus(); input.dispatchEvent(new KeyboardEvent('keydown', { key: ',', code: 'Comma', ctrlKey: true, bubbles: true })); input.remove(); return true; })()");
   await delay(500);
