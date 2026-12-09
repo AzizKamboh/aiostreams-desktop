@@ -20,6 +20,15 @@
     "tag": "v4.2.3",
     "commit": "fb824c6852e05792cf26d7b8dc3cb350749db107"
   },
+  "engine": {
+    "$comment": "AIOStreams engine (torrents and usenet), the version upstream pins as ENGINE_VERSION in its Dockerfile. Upstream syncs update it (scripts/upstream/engine.mjs).",
+    "version": "1.2.2",
+    "repository": "https://github.com/AIOStreams/engine.git",
+    "tag": "v1.2.2",
+    "commit": "975010fd13dd3e858b8b20fe11a5d78a85085fb2",
+    "url": "https://github.com/AIOStreams/engine/releases/download/v1.2.2/aiostreams-engine-windows-amd64.zip",
+    "sha256": "3f5ff4f51c2521bc21d61a0f9684efe733796e38cfdc6314e2b766a8b64bcc35"
+  },
   "webview2": {
     "version": "157.0.4341.46",
     "url": "https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/edb19202-9173-4dd1-ab87-c45c2d80aaec/Microsoft.WebView2.FixedVersionRuntime.157.0.4341.46.x64.cab",

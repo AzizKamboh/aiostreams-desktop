@@ -60,6 +60,8 @@ jobs:
         run: node scripts/upstream/sync.mjs check-markers
       - name: Upstream workflow guards
         run: node scripts/upstream/sync.mjs check-guards
+      - name: Bundled engine matches upstream's ENGINE_VERSION
+        run: node scripts/upstream/engine.mjs check
       - name: Upstream sync and release tooling tests
         run: node --test scripts/upstream/*.test.mjs scripts/release/*.test.mjs
       - name: Version consistency

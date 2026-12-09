@@ -833,6 +833,16 @@ impl OwnedChild {
                     "backend/bin/ffprobe"
                 }),
             )
+            // The AIOStreams engine (torrents and usenet), which the server
+            // starts itself; bundled from runtime-pins.json.
+            .env(
+                "ENGINE_PATH",
+                install.join(if cfg!(windows) {
+                    "backend/bin/aiostreams-engine.exe"
+                } else {
+                    "backend/bin/aiostreams-engine"
+                }),
+            )
             .env_remove("NODE_OPTIONS");
         #[cfg(windows)]
         let job = windows_job::Job::create()?;

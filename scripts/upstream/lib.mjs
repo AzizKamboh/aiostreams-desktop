@@ -181,6 +181,23 @@ export function mergeCatalog(base, ours, theirs) {
 /** Catalog files the sync merges itself (see mergeCatalog). */
 export const isMergedCatalog = (file) => /^packages\/web\/src\/locales\/[^/]+\.(po|pot)$/.test(file);
 
+/**
+ * The AIOStreams engine version upstream's image uses: `ARG ENGINE_VERSION=vX.Y.Z`
+ * in its Dockerfile. Null when the Dockerfile names none.
+ */
+export function engineVersionFromDockerfile(text) {
+  return /^ARG ENGINE_VERSION=(v\d+\.\d+\.\d+)\s*$/m.exec(text)?.[1] ?? null;
+}
+
+/** An asset's SHA-256 from a release's SHA256SUMS file (sha256sum format). */
+export function sha256FromSums(sums, asset) {
+  for (const line of sums.split(/\r?\n/)) {
+    const m = /^([0-9a-f]{64}) [ *]?(.+)$/.exec(line.trim());
+    if (m && m[2] === asset) return m[1];
+  }
+  return null;
+}
+
 /** Text that git leaves in a file with an unresolved conflict. */
 export function hasConflictMarkers(text) {
   return /^(<{7}|>{7}) /m.test(text) || /^<{7}$|^>{7}$/m.test(text);

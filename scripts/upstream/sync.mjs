@@ -35,6 +35,7 @@ import {
   renderReport,
   versionsFromManifest,
 } from './lib.mjs';
+import { updateEnginePin } from './engine.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const trackingPath = path.join(repo, '.github/upstream-sync.json');
@@ -154,7 +155,7 @@ function writeOut(dir, report, result) {
   fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(result, null, 2) + '\n');
 }
 
-function prepare() {
+async function prepare() {
   if (git(['status', '--porcelain'])) throw new Error('The working tree has changes; prepare needs a clean checkout.');
   const found = detect();
   const out = path.resolve(option('--out') ?? path.join(repo, '.upstream-sync'));
@@ -220,11 +221,20 @@ function prepare() {
     Object.assign(manifest, { upstreamCommit: target.commit, upstreamCommitTime: target.commitTime });
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   }
+  // The bundled engine follows upstream's ENGINE_VERSION (scripts/upstream/engine.mjs).
+  let engineMoved = null;
+  try {
+    engineMoved = await updateEnginePin();
+  } catch (error) {
+    // Pull Request CI's engine check then fails and names the fix.
+    console.log(`::warning::Engine pin not updated: ${error.message}`);
+  }
   git(['add', '-A']);
   const body = [
     `Merges upstream ${target.ref} (${target.commit}) into the integrated app.`,
     `Previous upstream baseline: ${baseline.ref} (${baseline.commit}).`,
     keptOurs.length ? `\nKept this repository's version of replaced files: ${keptOurs.join(', ')}` : '',
+    engineMoved ? `\nBundled AIOStreams engine moved to ${engineMoved} (upstream's ENGINE_VERSION).` : '',
     mergedCatalogs.length ? `\nMerged message catalogs (upstream's plus this repository's entries): ${mergedCatalogs.join(', ')}` : '',
     conflicts.length ? `\nUNRESOLVED CONFLICTS (committed with markers for manual resolution):\n${conflicts.map((f) => `  ${f}`).join('\n')}` : '',
   ].join('\n');
@@ -298,7 +308,7 @@ function checkGuards() {
   console.log('Every inherited upstream workflow job is limited to Viren070/AIOStreams.');
 }
 
-function main() {
+async function main() {
   switch (command) {
     case 'detect': {
       const result = detect();
@@ -307,7 +317,7 @@ function main() {
       return;
     }
     case 'prepare':
-      console.log(JSON.stringify(prepare(), null, 2));
+      console.log(JSON.stringify(await prepare(), null, 2));
       return;
     case 'report': {
       const commit = option('--target');
@@ -334,7 +344,7 @@ function main() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    main();
+    await main();
   } catch (error) {
     console.error(`::error::${error.message}`);
     process.exit(1);

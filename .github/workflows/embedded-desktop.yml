@@ -159,8 +159,9 @@ jobs:
           $node = Join-Path $PWD '.embedded-build/stage/backend/node.exe'
           $runtime = Join-Path $PWD '.embedded-build/stage/backend/app'
           $probe = Join-Path $PWD '.embedded-build/stage/backend/bin/ffprobe.exe'
+          $engine = Join-Path $PWD '.embedded-build/stage/backend/bin/aiostreams-engine.exe'
           $env:PATH = "$env:SystemRoot/system32;$env:SystemRoot"
-          & $node scripts/desktop/smoke.mjs --app-root $runtime --node $node --ffprobe $probe
+          & $node scripts/desktop/smoke.mjs --app-root $runtime --node $node --ffprobe $probe --engine $engine
           if ($LASTEXITCODE -ne 0) { throw 'Packaged runtime smoke test failed.' }
           & $node scripts/desktop/aiometadata/smoke.mjs --stage (Join-Path $PWD '.embedded-build/stage') --node $node
           if ($LASTEXITCODE -ne 0) { throw 'Packaged AIOMetadata smoke test failed.' }
