@@ -107,12 +107,19 @@ function totalFromContentRange(header: string | string[] | undefined): number {
 
 function copyHeaders(headers: Record<string, string | string[] | undefined>) {
   const exclude = new Set([
-    // Host header
+    // Host headers
     'host',
+<<<<<<< HEAD
     // Private desktop/browser credentials never belong to the media provider.
     ...(process.env.AIOSTREAMS_DESKTOP_TOKEN
       ? ['cookie', 'authorization']
       : []),
+=======
+    'x-forwarded-host',
+    'x-forwarded-port',
+    'x-forwarded-proto',
+    'forwarded',
+>>>>>>> 0e65c2f1bcf245e6268a108152a9acbc147eb9f1
     // IP headers
     'x-client-ip',
     'x-forwarded-for',
@@ -126,7 +133,9 @@ function copyHeaders(headers: Record<string, string | string[] | undefined>) {
     'forwarded-for',
     'x-appengine-user-ip',
     'cf-pseudo-ipv4',
-    'x-forwarded-proto',
+    // Credentials
+    'cookie',
+    'referer',
 
     ...HOP_BY_HOP,
   ]);
