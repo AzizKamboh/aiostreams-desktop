@@ -198,6 +198,23 @@ export function sha256FromSums(sums, asset) {
   return null;
 }
 
+/**
+ * Jobs of a workflow that run on a floating runner image (`ubuntu-latest`,
+ * `windows-latest`, `macos-latest`), which GitHub moves to a new OS release on
+ * its own schedule. Returns `job: label` entries.
+ */
+export function floatingRunners(text) {
+  const found = [];
+  let job = null;
+  for (const line of text.split(/\r?\n/)) {
+    const name = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+    if (name) job = name[1];
+    const runner = /^ {4}runs-on:\s*['"]?([^'"\s#]+)/.exec(line);
+    if (runner && /-latest$/.test(runner[1])) found.push(`${job ?? '?'}: ${runner[1]}`);
+  }
+  return found;
+}
+
 /** Text that git leaves in a file with an unresolved conflict. */
 export function hasConflictMarkers(text) {
   return /^(<{7}|>{7}) /m.test(text) || /^<{7}$|^>{7}$/m.test(text);
