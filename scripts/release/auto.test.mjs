@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  addNotesSection, automergeDecision, bumpDecision, nextPatch, previewDecision, releaseRelevant, stableDecision,
+  addNotesSection, automergeDecision, bumpDecision, nextMinor, previewDecision, releaseRelevant, stableDecision,
 } from './auto.mjs';
 import { notesSection } from './lib.mjs';
 
@@ -53,10 +53,11 @@ test('only app changes need a release', () => {
 });
 
 test('the version moves on only after it shipped as stable', () => {
-  assert.equal(nextPatch('0.3.0'), '0.3.1');
-  assert.throws(() => nextPatch('0.3.0-preview.1'));
+  assert.equal(nextMinor('0.3.0'), '0.4.0');
+  assert.equal(nextMinor('0.5.2'), '0.6.0');
+  assert.throws(() => nextMinor('0.3.0-preview.1'));
   assert.deepEqual(bumpDecision({ committed: '0.3.0', publishedTags: ['v0.2.2', 'v0.3.0-preview.1'] }).bump, false);
-  assert.equal(bumpDecision({ committed: '0.3.0', publishedTags: ['v0.3.0'] }).version, '0.3.1');
+  assert.equal(bumpDecision({ committed: '0.3.0', publishedTags: ['v0.3.0'] }).version, '0.4.0');
 });
 
 test('previews number on from every existing tag, drafts included', () => {
@@ -77,6 +78,7 @@ test('no preview without changes, during a build, or before the bump', () => {
 const day = 86400000;
 const now = Date.parse('2026-12-10T00:00:00Z');
 const stableBase = {
+  committed: '0.3.0',
   previews: [{ version: '0.3.0-preview.1', publishedAt: new Date(now - 5 * day).toISOString() },
     { version: '0.3.0-preview.2', publishedAt: new Date(now - 4 * day).toISOString() }],
   existingTags: ['v0.2.2', 'v0.3.0-preview.1', 'v0.3.0-preview.2'],
@@ -99,6 +101,21 @@ test('promotion waits for time, blockers, newer code and running builds', () => 
   assert.equal(stableDecision({ ...stableBase, buildRunning: true }).promote, false);
   assert.equal(stableDecision({ ...stableBase, existingTags: [...stableBase.existingTags, 'v0.3.0'] }).promote, false);
   assert.equal(stableDecision({ ...stableBase, previews: [] }).promote, false);
+});
+
+test('previews of a renamed version are never promoted', () => {
+  // 0.5.3 shipped only as Previews and was renamed 0.6.0 before its Stable.
+  const old = { version: '0.5.3-preview.2', publishedAt: new Date(now - 9 * day).toISOString() };
+  const renamed = { ...stableBase, committed: '0.6.0', previews: [old], existingTags: ['v0.5.2', 'v0.5.3-preview.2'] };
+  assert.equal(stableDecision(renamed).promote, false);
+  assert.equal(stableDecision({ ...renamed, force: true }).promote, false);
+  const fresh = { version: '0.6.0-preview.1', publishedAt: new Date(now - 4 * day).toISOString() };
+  const d = stableDecision({ ...renamed, previews: [old, fresh] });
+  assert.equal(d.promote, true);
+  assert.equal(d.version, '0.6.0');
+  assert.equal(d.from, '0.6.0-preview.1');
+  assert.equal(previewDecision({ committed: '0.6.0', existingTags: renamed.existingTags, publishedTags: renamed.existingTags,
+    changedSinceRelease: ['a.ts'], buildRunning: false }).version, '0.6.0-preview.1');
 });
 
 test('a bumped version gets the notes section release.mjs check requires', () => {
