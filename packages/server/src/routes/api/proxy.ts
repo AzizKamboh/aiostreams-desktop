@@ -109,17 +109,14 @@ function copyHeaders(headers: Record<string, string | string[] | undefined>) {
   const exclude = new Set([
     // Host headers
     'host',
-<<<<<<< HEAD
-    // Private desktop/browser credentials never belong to the media provider.
-    ...(process.env.AIOSTREAMS_DESKTOP_TOKEN
-      ? ['cookie', 'authorization']
-      : []),
-=======
     'x-forwarded-host',
     'x-forwarded-port',
     'x-forwarded-proto',
     'forwarded',
->>>>>>> 0e65c2f1bcf245e6268a108152a9acbc147eb9f1
+    // Private desktop/browser credentials never belong to the media provider.
+    ...(process.env.AIOSTREAMS_DESKTOP_TOKEN
+      ? ['cookie', 'authorization']
+      : []),
     // IP headers
     'x-client-ip',
     'x-forwarded-for',
