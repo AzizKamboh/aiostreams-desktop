@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import {
+  floatingRunners,
   engineVersionFromDockerfile,
   sha256FromSums,
   isMergedCatalog,
@@ -196,4 +197,9 @@ test('an asset checksum is taken from SHA256SUMS by its exact name', () => {
   assert.equal(sha256FromSums(sums, 'aiostreams-engine-windows-amd64.zip'), 'b'.repeat(64));
   assert.equal(sha256FromSums(sums, 'other.zip'), 'c'.repeat(64));
   assert.equal(sha256FromSums(sums, 'missing.zip'), null);
+});
+
+test('floating runner images are found, fixed ones and matrix entries are not', () => {
+  const wf = 'jobs:\n  a:\n    runs-on: ubuntu-latest\n  b:\n    runs-on: ubuntu-24.04\n  c:\n    runs-on: "windows-latest"\n  d:\n    runs-on: ${{ matrix.os }}\n';
+  assert.deepEqual(floatingRunners(wf), ['a: ubuntu-latest', 'c: windows-latest']);
 });

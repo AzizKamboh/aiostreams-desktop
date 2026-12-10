@@ -44,7 +44,7 @@ concurrency:
 jobs:
   auto:
     if: vars.AUTO_RELEASE != 'off' && github.repository != 'Viren070/AIOStreams'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
