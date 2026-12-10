@@ -20,6 +20,9 @@ The integrated version follows SemVer. Stable releases are `X.Y.Z`; preview
 releases are `X.Y.Z-preview.N`, which sort before `X.Y.Z`.
 `integrated-version.json` always holds the **next stable** version; previews
 of it are `X.Y.Z-preview.1`, `-preview.2`, …
+Each Stable release moves the **minor** version (0.5.0, 0.6.0, 0.7.0); a
+version that has only shipped as Previews can be renamed by changing the file
+(0.5.3 became 0.6.0), and its old previews are never promoted.
 `node scripts/release/release.mjs check` (run by Pull Request CI) fails if
 the tracked upstream versions disagree with the tree, or if RELEASE-NOTES.md
 has no section for the committed version.
@@ -49,8 +52,8 @@ promoted at most about a day after its waiting time ends. Its decisions are pure
 | 1. Sync | *Upstream Sync* (daily) opens a pull request for a new AIOStreams release (`upstream-sync/<tag>`) and, separately, for a new AIOMetadata release (`upstream-sync/aiometadata-<tag>`), and runs Pull Request CI and the Windows build on it | An upstream merge with conflicts opens as a draft, and an upstream release that changes workflows needs the GitHub App ([UPSTREAM-SYNC.md](UPSTREAM-SYNC.md)) |
 | 2. Merge | A pull request labelled `upstream-sync` or `release-bump` merges itself once `windows-x64` (the real build, installer, playback and update tests), `Repository checks`, `TypeScript build and tests` and `Rust tests` all passed on its head. One that falls behind `main` is updated and re-checked | Any failed check; drafts; branch protection that requires an approval |
 | 3. Preview | When `main` has app changes (anything but Markdown, `docs/`, `.github/`, `.gitignore`) that no release contains, *Integrated Windows desktop* builds `vX.Y.Z-preview.N`, creates the release and publishes it; *Release publishing* verifies it and puts it on the **preview** feed | A required reviewer on the `update-feed` environment, if you add one. A failed Preview build is not retried for the same commit: the next commit on `main`, or a manual run, tries again |
-| 4. Stable | The newest Preview is rebuilt as `vX.Y.Z` and published to the **stable** feed once it has been out for `AUTO_STABLE_AFTER_DAYS` days (default 3) and `main` has no newer app changes | An open issue labelled **`release-blocker`** stops promotion until it is closed |
-| 5. Next version | After a stable release, a `release-bump` pull request moves `integrated-version.json` to the next patch version and adds its RELEASE-NOTES.md section; it merges itself (step 2) | As step 2 |
+| 4. Stable | The newest Preview of the version in `integrated-version.json` is rebuilt as `vX.Y.Z` and published to the **stable** feed once it has been out for `AUTO_STABLE_AFTER_DAYS` days (default 3) and `main` has no newer app changes | An open issue labelled **`release-blocker`** stops promotion until it is closed |
+| 5. Next version | After a stable release, a `release-bump` pull request moves `integrated-version.json` to the next minor version (0.5.0 → 0.6.0 → 0.7.0) and adds its RELEASE-NOTES.md section; it merges itself (step 2) | As step 2 |
 
 Controls (Settings → Secrets and variables → Actions → **Variables**):
 

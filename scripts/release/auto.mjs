@@ -6,7 +6,7 @@
 //   automerge   merge open upstream-sync / release-bump pull requests whose
 //               every check passed (Windows build and tests included)
 //   bump        after a stable release, open the pull request that moves
-//               integrated-version.json to the next patch version
+//               integrated-version.json to the next minor version (X.Y+1.0)
 //   preview     if main has unreleased code, start a Preview build that
 //               publishes itself (vX.Y.Z-preview.N)
 //   stable      promote the newest Preview to Stable once it has been out for
@@ -48,10 +48,11 @@ export function releaseRelevant(file) {
   );
 }
 
-export function nextPatch(version) {
+/** Each Stable release is a minor version: 0.5.0, 0.6.0, 0.7.0. */
+export function nextMinor(version) {
   const v = parseSemver(version);
   if (!v || v.pre.length) throw new Error(`${version} is not a stable X.Y.Z version`);
-  return `${v.major}.${v.minor}.${v.patch + 1}`;
+  return `${v.major}.${v.minor + 1}.0`;
 }
 
 /**
@@ -84,7 +85,7 @@ export function automergeDecision(pr, checkRuns) {
 /** Whether integrated-version.json has already shipped as stable and must move on. */
 export function bumpDecision({ committed, publishedTags }) {
   if (!publishedTags.includes(`v${committed}`)) return { bump: false, reason: `${committed} is not released yet` };
-  return { bump: true, version: nextPatch(committed), reason: `${committed} is released; the next version is ${nextPatch(committed)}` };
+  return { bump: true, version: nextMinor(committed), reason: `${committed} is released; the next version is ${nextMinor(committed)}` };
 }
 
 /**
@@ -111,13 +112,15 @@ export function previewDecision({ committed, existingTags, publishedTags, change
 
 /**
  * Whether to promote the newest published Preview to Stable.
- * `previews`: [{ version, publishedAt }] published previews. `days`: number or
+ * `previews`: [{ version, publishedAt }] published previews. Only previews of
+ * `committed` (integrated-version.json) count: a version renamed before it
+ * shipped as Stable (0.5.3 → 0.6.0) leaves its old previews behind. `days`: number or
  * null (automatic promotion off). `changedSincePreview`: release-relevant files
  * on main that the preview does not contain.
  */
-export function stableDecision({ previews, existingTags, days, now, force, blockers, changedSincePreview, buildRunning }) {
-  const newest = [...previews].sort((a, b) => compareSemver(a.version, b.version)).at(-1);
-  if (!newest) return { promote: false, reason: 'no published preview' };
+export function stableDecision({ committed, previews, existingTags, days, now, force, blockers, changedSincePreview, buildRunning }) {
+  const newest = newestPreviewOf(committed, previews);
+  if (!newest) return { promote: false, reason: `no published preview of ${committed}` };
   const version = newest.version.replace(/-preview\.\d+$/, '');
   if (existingTags.includes(`v${version}`)) return { promote: false, reason: `v${version} already exists` };
   if (buildRunning) return { promote: false, reason: 'a release build is already running' };
@@ -131,6 +134,13 @@ export function stableDecision({ previews, existingTags, days, now, force, block
     if (age < days) return { promote: false, reason: `v${newest.version} has been out ${age.toFixed(1)} of ${days} days` };
   }
   return { promote: true, version, from: newest.version, reason: `promoting v${newest.version}` };
+}
+
+/** The newest published preview of `committed` (X.Y.Z-preview.N), if any. */
+export function newestPreviewOf(committed, previews) {
+  return previews
+    .filter((p) => p.version.startsWith(`${committed}-preview.`))
+    .sort((a, b) => compareSemver(a.version, b.version)).at(-1);
 }
 
 /** Inserts the release-notes section a bumped version needs (release.mjs check). */
@@ -268,12 +278,14 @@ function preview() {
 }
 
 function stable() {
+  const committed = committedVersion();
   const facts = releases();
   const raw = (process.env.AUTO_STABLE_AFTER_DAYS ?? '3').trim();
   const days = raw === 'off' ? null : Number(raw);
   if (days !== null && !(days >= 0)) throw new Error(`AUTO_STABLE_AFTER_DAYS must be a number of days or 'off', not '${raw}'`);
-  const newest = [...facts.previews].sort((a, b) => compareSemver(a.version, b.version)).at(-1);
+  const newest = newestPreviewOf(committed, facts.previews);
   const decision = stableDecision({
+    committed,
     ...facts,
     days,
     now: Date.now(),

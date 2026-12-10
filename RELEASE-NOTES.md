@@ -1,8 +1,10 @@
 # AIOStreams (integrated Windows app) release notes
 
-## 0.5.3
+## 0.6.0
 
 Automatic release after 0.5.2: upstream AIOStreams and AIOMetadata updates and fixes. The release page lists the upstream changes.
+This version was previewed as 0.5.3 (0.5.3-preview.1 and .2); from now on each
+Stable release moves the minor version (0.6.0, 0.7.0, …).
 
 - **Upstream desktop 0.29.1** (from 0.28.0): a reworked configuration page
   (the classic layout is gone) and Dashboard, link playback, and upstream's
