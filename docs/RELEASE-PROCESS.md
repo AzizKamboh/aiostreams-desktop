@@ -150,6 +150,17 @@ credentials as repository secrets, and pass Velopack's signing options
 keep working. Then pass `--signed` to `release.mjs notes`. Never commit
 certificates or passwords.
 
+## Runner images
+
+This repository's workflows (`integrationWorkflows` in
+`scripts/upstream/hooks.json`) run on fixed GitHub runner images,
+`ubuntu-24.04` and `windows-2025`, never `*-latest`: GitHub moves those to a
+new OS release on its own schedule, which once broke Pull Request CI's Rust
+tests overnight (Ubuntu 26.04 had no GTK 4 / WebKitGTK packages for the job).
+*Repository checks → Upstream workflow guards* (`sync.mjs check-guards`)
+fails on a floating image. Move to a newer image with a pull request, where
+the whole CI run shows whether it works.
+
 ## Repository settings (manual)
 
 These need an owner; the workflows do not change them.

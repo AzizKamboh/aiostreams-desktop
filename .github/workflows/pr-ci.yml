@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       typescript: ${{ steps.diff.outputs.typescript }}
@@ -42,12 +42,13 @@ jobs:
           printf '%s\n' "$files"
           grep -qE '^(packages/(core|server|web|frontend|ui)/|pnpm-lock\.yaml|package\.json|pnpm-workspace\.yaml|patches/|tsconfig|\.github/workflows/pr-ci\.yml)' <<< "$files" \
             && echo "typescript=true" >> "$GITHUB_OUTPUT" || echo "typescript=false" >> "$GITHUB_OUTPUT"
-          grep -qE '^packages/desktop/' <<< "$files" \
+          # A change to this workflow runs every job it can change.
+          grep -qE '^(packages/desktop/|\.github/workflows/pr-ci\.yml)' <<< "$files" \
             && echo "rust=true" >> "$GITHUB_OUTPUT" || echo "rust=false" >> "$GITHUB_OUTPUT"
 
   repository:
     name: Repository checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,7 +72,7 @@ jobs:
     name: TypeScript build and tests
     needs: changes
     if: needs.changes.outputs.typescript == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,7 +117,7 @@ jobs:
     name: Rust tests
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

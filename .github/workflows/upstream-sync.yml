@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   detect:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       status: ${{ steps.detect.outputs.status }}
@@ -62,7 +62,7 @@ jobs:
   sync:
     needs: detect
     if: needs.detect.outputs.status == 'available'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
@@ -196,7 +196,7 @@ jobs:
   # The bundled AIOMetadata (scripts/desktop/runtime-pins.json) follows its
   # author's Latest release. Independent of the AIOStreams sync above.
   aiometadata:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write

@@ -26,6 +26,7 @@ import {
   chooseTarget,
   classifyChanges,
   groupCommits,
+  floatingRunners,
   hasConflictMarkers,
   isMergedCatalog,
   latestTags,
@@ -297,15 +298,23 @@ function checkGuards() {
   const dir = path.join(repo, '.github/workflows');
   let failures = 0;
   for (const name of fs.readdirSync(dir).filter((file) => /\.ya?ml$/.test(file)).sort()) {
-    if (owned.has(name)) continue;
+    if (owned.has(name)) {
+      // This repository's own workflows name a fixed runner image, so a new
+      // OS release on GitHub's side cannot break CI without a pull request.
+      for (const entry of floatingRunners(fs.readFileSync(path.join(dir, name), 'utf8'))) {
+        failures++;
+        console.log(`::error file=.github/workflows/${name}::Job ${entry} floats to whatever image GitHub ships next. Name a fixed image instead (ubuntu-24.04, windows-2025).`);
+      }
+      continue;
+    }
     const missing = unguardedJobs(fs.readFileSync(path.join(dir, name), 'utf8'));
     for (const job of missing) {
       failures++;
       console.log(`::error file=.github/workflows/${name}::Job '${job}' is inherited from upstream but not limited to Viren070/AIOStreams. Add: if: github.repository == 'Viren070/AIOStreams' (or list the file in scripts/upstream/hooks.json integrationWorkflows if this repository owns it).`);
     }
   }
-  if (failures) throw new Error(`${failures} unguarded upstream workflow job(s)`);
-  console.log('Every inherited upstream workflow job is limited to Viren070/AIOStreams.');
+  if (failures) throw new Error(`${failures} workflow job(s) to fix`);
+  console.log('Every inherited upstream workflow job is limited to Viren070/AIOStreams; this repository\'s own run on fixed runner images.');
 }
 
 async function main() {
