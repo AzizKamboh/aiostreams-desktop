@@ -46,6 +46,7 @@ import {
 } from '@/lib/playback/start';
 import type { EngineStream } from '@/lib/streams';
 import { PlaybackReporter } from '@/lib/playback/reporter';
+import { usePlaybackBrightness } from '@/lib/playback/brightness';
 import { currentHost } from '@/lib/hosts';
 import { appBridge, appLog } from '@/lib/hosts/shell/bridge';
 import { useFeature } from '@/lib/jellyfin/server-info';
@@ -401,6 +402,8 @@ export function useSessionPage(mini: boolean) {
   usePlayerPage(!mini);
   const host = currentHost();
   usePlayerFullscreen((!host.player || !!host.fullscreen) && !mini);
+  const pip = useAppPip();
+  usePlaybackBrightness(!mini && !pip);
   // Unless the next player's page took over.
   React.useEffect(
     () => () => {
@@ -605,6 +608,8 @@ function useReporting(
   React.useEffect(() => {
     reporter.current?.progress('SubtitleTrackChange');
   }, [subtitle]);
+
+  return React.useCallback(() => reporter.current?.finish(), []);
 }
 
 function Failure({
@@ -1028,6 +1033,7 @@ function Player({
         : undefined,
     [playlistItemId, playForParty, queued]
   );
+  const finish = useReporting(player, { item, source, playSessionId });
   const next = useUpNextPrompt({
     item,
     source,
@@ -1036,6 +1042,7 @@ function Player({
     onBack: stop,
     group,
     playlist,
+    finish,
   });
   connect(next);
   const switchVersion = useSwitchVersion(item, source, player, next.playlist);
@@ -1066,7 +1073,6 @@ function Player({
     player: controls,
     offeringNext: !!next.element,
   });
-  useReporting(player, { item, source, playSessionId });
   const act = useNowPlaying(item, player, {
     onStop: stop,
     onNext: next.next ? next.playNext : undefined,
