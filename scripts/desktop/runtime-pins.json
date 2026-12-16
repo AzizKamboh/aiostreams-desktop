@@ -15,10 +15,10 @@
     "sha256": "edde778f6bdee7581e42fc139ca9e07e2822212092f7501f99989656e3629d02"
   },
   "aiometadata": {
-    "version": "4.3.1",
+    "version": "4.3.2",
     "repository": "https://github.com/cedya77/aiometadata.git",
-    "tag": "v4.3.1",
-    "commit": "ba7ab3bae17662dc5959ab343f430e3d36879184"
+    "tag": "v4.3.2",
+    "commit": "f321aa76b06b442d2882a634afbed93294d74df3"
   },
   "engine": {
     "$comment": "AIOStreams engine (torrents and usenet), the version upstream pins as ENGINE_VERSION in its Dockerfile. Upstream syncs update it (scripts/upstream/engine.mjs).",
