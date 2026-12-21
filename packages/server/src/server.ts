@@ -1,3 +1,4 @@
+import 'zod/compile';
 import app, { embeddedDesktop } from './app.js';
 // AIOStreams Integrated hooks; each is a no-op outside the desktop app.
 import {
