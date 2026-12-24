@@ -1,5 +1,9 @@
 # AIOStreams (integrated Windows app) release notes
 
+## 0.8.0
+
+Automatic release after 0.7.0: upstream AIOStreams and AIOMetadata updates and fixes. The release page lists the upstream changes.
+
 ## 0.7.0
 
 Automatic release after 0.6.0: upstream AIOStreams and AIOMetadata updates and fixes. The release page lists the upstream changes.
