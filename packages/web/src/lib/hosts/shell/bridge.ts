@@ -1,8 +1,11 @@
 import { t } from '@lingui/core/macro';
+import type { AppPlayer, PageMessage, ShellBridge } from '@/bridge';
 import type { HostEvent } from '@/lib/downloads/types';
 import type { LicenseList } from '@/lib/licenses';
+import type { PlayerFeature } from '@/lib/playback/controller';
 import type { TimeRange } from '@/lib/playback/playhead';
 import type { Span } from '@/lib/subtitles/align';
+import type { SubtitlePicture } from '@/lib/subtitles/picture-layer';
 import type {
   FileChoice,
   Network,
@@ -82,8 +85,34 @@ export type ShellMessage =
       fullscreen?: boolean;
       passthrough?: boolean;
       external?: boolean;
+      /** From a player whose subtitles the page draws. */
+      videoWidth?: number;
+      videoHeight?: number;
+      frameRate?: number;
     }
   | { type: 'player-tracks'; tracks: AppTrack[]; external?: boolean }
+  /** A line of the subtitle picked from the player's tracks, which a player that draws none hands over as it shows. */
+  | { type: 'player-subtitle-text'; text: string; durationMs: number }
+  /** What the subtitle the player shows is drawn from, whose lines follow; a script comes with its header. */
+  | {
+      type: 'player-subtitle-track';
+      track: string;
+      kind: 'ass' | 'text' | 'pictures';
+      header?: string;
+    }
+  /** That track's lines as they're read: a script's events from their read order on, or text with SubRip's tags. */
+  | {
+      type: 'player-subtitle-events';
+      track: string;
+      events: { startMs: number; endMs: number; text: string }[];
+    }
+  | {
+      type: 'player-subtitle-pictures';
+      track: string;
+      pictures: SubtitlePicture[];
+    }
+  /** The fonts attached to the file, which the app has written out. */
+  | { type: 'player-subtitle-fonts'; paths: string[] }
   /** When lines of the file's subtitle asked for with `player-subtitle-lines` show. */
   | { type: 'player-subtitle-lines'; track: string; lines: Span[] }
   /** Answers `player-subtitle-index`: each of the file's own subtitles' lines by track, or null without an index. */
@@ -147,7 +176,10 @@ export type ShellMessage =
       atMs: number;
     }
   | { type: 'levels'; volume: number; brightness: number }
+  /** The side the status bar runs down, if it does, and how wide it is. */
+  | { type: 'status-column'; side: 'left' | 'right' | null; width?: number }
   | { type: 'window-state'; maximized: boolean }
+  | { type: 'page-fit'; zoom: number; scale: number }
   | {
       type: 'app-info';
       app: string;
@@ -156,7 +188,7 @@ export type ShellMessage =
       ffmpeg: string | null;
       /** The stream engine's release; missing from older apps. */
       engine?: string;
-      /** The Android app's player and its version. */
+      /** The app's player and its version. */
       player?: string;
       /** Whether the app can re-encode sound to Dolby Digital. */
       ac3Encoder?: boolean;
@@ -242,6 +274,7 @@ export type MediaKey =
   | { action: 'seek'; position: number }
   | { action: 'skip'; offset: number };
 
+<<<<<<< HEAD
 /** One AIOSTREAMS_AUTH account as the integrated desktop shell reports it. */
 export interface EmbeddedAccount {
   username: string;
@@ -293,8 +326,95 @@ declare global {
   }
 }
 
+=======
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
 export function appBridge(): ShellBridge | undefined {
   return window.aiostreamsApp;
+}
+
+/** Apps from before they said it name our renderer in their user agent, and offered the choice on Android TVs. */
+export function appRenderer(): { active: boolean; choice: boolean } {
+  const bridge = appBridge();
+  return (
+    bridge?.renderer ?? {
+      active: /\bAIOStreams\b/.test(navigator.userAgent),
+      choice: bridge?.platform === 'android' && !!bridge.tv,
+    }
+  );
+}
+
+const NO_PLAYER: AppPlayer = { features: [], options: [] };
+
+export function appPlayer(): AppPlayer {
+  const bridge = appBridge();
+  if (!bridge) return NO_PLAYER;
+  return bridge.player ?? olderPlayer(bridge);
+}
+
+const SHARED: AppPlayer = {
+  features: ['audio', 'chapters', 'stats', 'headers', 'upscaling', 'anyFormat'],
+  options: [
+    'cache-size',
+    'hardware-decoding',
+    'dolby-vision',
+    'audio-channels',
+    'passthrough',
+    'dialogue-boost',
+    'night-mode',
+    'audio-delay',
+  ],
+};
+
+function olderPlayer({
+  platform,
+  tv,
+  pip,
+  miniPlayer,
+}: ShellBridge): AppPlayer {
+  const flagged: PlayerFeature[] = [
+    ...(miniPlayer ? ['miniPlayer' as const] : []),
+    ...(pip ? ['pictureInPicture' as const] : []),
+  ];
+  switch (platform) {
+    case 'tizen':
+    case 'webos':
+      return { features: ['audio', 'anyFormat', ...flagged], options: [] };
+    case 'android':
+      return {
+        features: [
+          ...SHARED.features,
+          ...flagged,
+          'skips',
+          'controlsShown',
+          'otherEngine',
+        ],
+        options: [
+          ...SHARED.options,
+          'engine-choice',
+          'mpv-config',
+          'background-play',
+          'gpu-subtitles',
+          'passthrough-auto',
+          'hdr-subtitle-brightness',
+          ...(tv ? (['frame-rate', 'tunneling'] as const) : []),
+        ],
+      };
+    default:
+      return {
+        features: [
+          ...SHARED.features,
+          ...flagged,
+          ...(pip ? ['pipControls' as const] : []),
+          'launch',
+        ],
+        options: [
+          ...SHARED.options,
+          'mpv-folder',
+          'video-output',
+          'audio-device',
+        ],
+      };
+  }
 }
 
 /** A line for the app's log, which its problem reports show; the console's in a browser. */
@@ -311,7 +431,7 @@ export type ShellAnswer<T extends ShellMessage['type']> = Extract<
 
 /** Sends `message` and resolves with the first `answer` it gets. */
 export function ask<T extends ShellMessage['type']>(
-  message: { type: string; [key: string]: unknown },
+  message: PageMessage,
   answer: T,
   opts: {
     timeoutMs?: number;
