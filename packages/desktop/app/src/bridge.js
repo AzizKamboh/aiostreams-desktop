@@ -1,7 +1,24 @@
 (() => {
-  if (window.top !== window || window.aiostreamsApp) return;
-  const listeners = new Set();
+  const hear = aiostreamsBridge.start({
+    facts: {
+      protocol: __PROTOCOL__,
+      version: __VERSION__,
+      platform: __PLATFORM__,
+      player: __PLAYER__,
+      torrents: true,
+      usenet: true,
+      files: true,
+      hours24: __HOURS24__,
+      device: __DEVICE__,
+    },
+    send: (message) => window.ipc.postMessage(JSON.stringify(message)),
+    reportsErrors: true,
+  });
+  if (!hear) return;
+  Object.defineProperty(window, '__aiostreamsAppReceive', { value: hear });
+
   let idle = true;
+<<<<<<< HEAD
   const send = (message) => window.ipc.postMessage(JSON.stringify(message));
 
   Object.defineProperty(window, '__aiostreamsAppReceive', {
@@ -68,23 +85,23 @@
   window.addEventListener('error', (e) =>
     report(
       e.error ? describe(e.error) : `${e.message} (${e.filename}:${e.lineno})`
+=======
+  window.aiostreamsApp.subscribe((message) => {
+    if (
+      message.type === 'player-state' &&
+      !message.external &&
+      'idle' in message
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
     )
-  );
-  window.addEventListener('unhandledrejection', (e) =>
-    report(`unhandled rejection: ${describe(e.reason)}`)
-  );
-  const consoleError = console.error;
-  console.error = (...args) => {
-    report(args.map(describe).join(' '));
-    consoleError.apply(console, args);
-  };
+      idle = message.idle !== false;
+  });
 
   window.addEventListener(
     'keydown',
     (e) => {
       if (e.key === 'F11') {
         e.preventDefault();
-        send({ type: 'fullscreen' });
+        window.aiostreamsApp.send({ type: 'fullscreen' });
       }
     },
     true
@@ -126,7 +143,7 @@
       return;
     setTimeout(() => {
       const key = !e.defaultPrevented && mpvKey(e);
-      if (key) send({ type: 'player-key', key });
+      if (key) window.aiostreamsApp.send({ type: 'player-key', key });
     });
   });
 })();

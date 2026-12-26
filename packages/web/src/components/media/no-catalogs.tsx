@@ -7,6 +7,7 @@ import { useSession } from '@/lib/jellyfin/session';
 import { useCanSwitch } from '@/lib/profiles';
 import { useViews } from '@/lib/jellyfin/queries';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
+import { openLink } from '@/lib/links';
 import { configureUrl } from '@/lib/paths';
 import { openConfiguration } from '@/lib/embedded-backend';
 
@@ -30,7 +31,11 @@ export function NoCatalogs() {
           <Button
             intent="white"
             className={button}
+<<<<<<< HEAD
             onClick={() => openConfiguration(configure)}
+=======
+            onClick={() => openLink(configure)}
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
           >
             <Trans>Configure</Trans>
           </Button>

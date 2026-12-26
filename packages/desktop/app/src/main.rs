@@ -21,7 +21,9 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use aiostreams_desktop_core::bridge::{Inbound, Outbound, PROTOCOL_VERSION, VideoFrame, origin};
+use aiostreams_desktop_core::bridge::{
+    Inbound, Outbound, PROTOCOL_VERSION, PageSize, VideoFrame, origin,
+};
 use aiostreams_desktop_core::downloads::{self, Downloads};
 use aiostreams_desktop_core::engine;
 use aiostreams_desktop_core::external::{self, External};
@@ -40,6 +42,7 @@ pub enum UserEvent {
     Fullscreen(Option<bool>),
     Pip(Option<bool>),
     VideoFrame(Option<VideoFrame>),
+    PageFit(Option<PageSize>),
     Minimize,
     Close,
     /// The player closed after the window did.
@@ -268,6 +271,7 @@ fn about() -> String {
     )
 }
 
+<<<<<<< HEAD
 fn bridge_script(enabled: bool) -> String {
     include_str!("bridge.js")
         .replace("__BACKEND__", &enabled.to_string())
@@ -275,6 +279,45 @@ fn bridge_script(enabled: bool) -> String {
             "__INTEGRATED_VERSION__",
             &serde_json::to_string(INTEGRATED_VERSION).unwrap(),
         )
+=======
+fn player_declaration() -> serde_json::Value {
+    let mut features = vec![
+        "audio",
+        "chapters",
+        "stats",
+        "headers",
+        "upscaling",
+        "anyFormat",
+        "miniPlayer",
+        "launch",
+    ];
+    if platform::PIP {
+        features.extend(["pictureInPicture", "pipControls"]);
+    }
+    let mut options = vec![
+        "mpv-folder",
+        "cache-size",
+        "hardware-decoding",
+        "dolby-vision",
+        "audio-device",
+        "audio-channels",
+        "passthrough",
+        "dialogue-boost",
+        "night-mode",
+        "audio-delay",
+    ];
+    if cfg!(target_os = "macos") {
+        options.push("video-output");
+    }
+    serde_json::json!({ "features": features, "options": options })
+}
+
+fn bridge_script(web: &Path) -> String {
+    let shared = std::fs::read_to_string(web.join("bridge.js")).unwrap_or_else(|e| {
+        platform::fatal(&format!("The web app's bridge.js could not be read: {e}"))
+    });
+    let own = include_str!("bridge.js")
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
         .replace("__PROTOCOL__", &PROTOCOL_VERSION.to_string())
         .replace(
             "__VERSION__",
@@ -284,7 +327,7 @@ fn bridge_script(enabled: bool) -> String {
             "__PLATFORM__",
             &serde_json::to_string(platform::PLATFORM).unwrap(),
         )
-        .replace("__PIP__", &platform::PIP.to_string())
+        .replace("__PLAYER__", &player_declaration().to_string())
         .replace(
             "__DEVICE__",
             &serde_json::to_string(&platform::device_name()).unwrap(),
@@ -292,7 +335,8 @@ fn bridge_script(enabled: bool) -> String {
         .replace(
             "__HOURS24__",
             &platform::hours24().map_or("undefined".into(), |on| on.to_string()),
-        )
+        );
+    format!("(() => {{\n{shared}\n{own}\n}})();")
 }
 
 fn main() {
@@ -344,7 +388,9 @@ fn main() {
         unsafe { std::env::set_var("WEBKIT_INSPECTOR_HTTP_SERVER", format!("127.0.0.1:{port}")) };
     }
 
-    let web = args.web.is_none().then(|| web_dir(&args));
+    let bundled = web_dir(&args);
+    let bridge = bridge_script(&bundled);
+    let web = args.web.is_none().then_some(bundled);
     let start_url = args.web.clone().unwrap_or_else(|| platform::APP_URL.into());
     log::info!(
         "paths web={} data={}",
@@ -376,7 +422,11 @@ fn main() {
         app_origin,
         data_dir,
         paths,
+<<<<<<< HEAD
         bridge: bridge_script(embedded),
+=======
+        bridge,
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
     });
 }
 
@@ -783,6 +833,7 @@ pub fn handle(
             }
             send(UserEvent::VideoFrame(frame));
         }
+        Inbound::PageFit { least } => send(UserEvent::PageFit(least)),
         Inbound::Minimize => send(UserEvent::Minimize),
         Inbound::WindowDrag => send(UserEvent::Drag),
         Inbound::WindowResize { edge } => match edge.as_str() {
