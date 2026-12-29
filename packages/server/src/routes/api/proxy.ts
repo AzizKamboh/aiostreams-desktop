@@ -148,9 +148,6 @@ const ProxyAuthSchema = z.object({
   password: z.string(),
 });
 
-type ProxyAuth = z.infer<typeof ProxyAuthSchema>;
-type ProxyData = z.infer<typeof ProxyDataSchema>;
-
 /**
  * Decode the `{mode}.{auth}.{data}` path segment, then authenticate and
  * authorise the caller. Throws {@link APIError} (mapped to the right status by
@@ -159,7 +156,11 @@ type ProxyData = z.infer<typeof ProxyDataSchema>;
 function decodeAndAuthorizeRequest(
   encryptedAuthAndData: string,
   requestId: string
-): { auth: ProxyAuth; data: ProxyData; encrypted: boolean } {
+): {
+  auth: z.infer<typeof ProxyAuthSchema>;
+  data: z.infer<typeof ProxyDataSchema>;
+  encrypted: boolean;
+} {
   const decoded = decodeProxyToken(encryptedAuthAndData);
   if (!decoded) {
     logger.error(`[${requestId}] Decryption failed`);
@@ -240,7 +241,7 @@ function buildOutboundHeaders(
 async function serveCachedNzb(
   method: string,
   res: Response,
-  data: ProxyData,
+  data: z.infer<typeof ProxyDataSchema>,
   requestId: string,
   username: string
 ): Promise<void> {

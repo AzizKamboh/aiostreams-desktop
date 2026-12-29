@@ -22,12 +22,12 @@
   },
   "engine": {
     "$comment": "AIOStreams engine (torrents and usenet), the version upstream pins as ENGINE_VERSION in its Dockerfile. Upstream syncs update it (scripts/upstream/engine.mjs).",
-    "version": "1.2.11",
+    "version": "1.3.0",
     "repository": "https://github.com/AIOStreams/engine.git",
-    "tag": "v1.2.11",
-    "commit": "89948f22de1d96ea24fbb9b42e07d1c138841e84",
-    "url": "https://github.com/AIOStreams/engine/releases/download/v1.2.11/aiostreams-engine-windows-amd64.zip",
-    "sha256": "d1b64004a55296e6eceaadbbd797723b4ae0565f642f19fb51c11d570e409837"
+    "tag": "v1.3.0",
+    "commit": "0cbb85f05bc01e31e79565c5783be6407832744b",
+    "url": "https://github.com/AIOStreams/engine/releases/download/v1.3.0/aiostreams-engine-windows-amd64.zip",
+    "sha256": "fbc2048719a75364fc019c8bdf687f0b9a334ee57b3bfb575282519ea20b59eb"
   },
   "webview2": {
     "version": "157.0.4341.46",
