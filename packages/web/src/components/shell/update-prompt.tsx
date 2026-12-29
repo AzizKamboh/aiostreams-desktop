@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
+<<<<<<< HEAD
 import { currentHost } from '@/lib/hosts';
 import { useRestoreFocus } from '@/lib/input';
 import { appBridge } from '@/lib/hosts/shell/bridge';
@@ -14,38 +15,55 @@ import {
   updateStatus,
   useUpdateState,
 } from '@/lib/hosts/shell';
+=======
+import { tvLayout } from '@/lib/device';
+import type { AppUpdates } from '@/lib/hosts';
+import { applyLabel, updateStatus } from '@/lib/hosts/shell/updates';
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
 
 /** Offered once a run; Settings keeps offering them. */
 const offered = new Set<string>();
 
-export function UpdatePrompt() {
-  const update = useUpdateState();
+export function UpdatePrompt({ updates }: { updates: AppUpdates }) {
+  const update = updates.useStatus();
   const ready = update?.state === 'ready' ? update : null;
   const [asking, setAsking] = React.useState<string | null>(null);
+<<<<<<< HEAD
   const restoreFocus = useRestoreFocus(!!asking);
   // AIOStreams Integrated: never offer a restart over a playing title; wait for it to end.
   const deferred = !!usePlayback() && !!appBridge()?.backend;
+=======
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
   React.useEffect(() => {
     if (!ready || deferred || offered.has(ready.version ?? '')) return;
     offered.add(ready.version ?? '');
-    const text = updateStatus(ready);
+    const text = updateStatus(ready, updates);
     // A remote can't reach a toast.
-    if (currentHost().tv) {
+    if (tvLayout()) {
       setAsking(text);
       return;
     }
     toast.custom(
-      (id) => <UpdateCard text={text} onLater={() => toast.dismiss(id)} />,
+      (id) => (
+        <UpdateCard
+          updates={updates}
+          text={text}
+          onLater={() => toast.dismiss(id)}
+        />
+      ),
       { duration: Infinity }
     );
+<<<<<<< HEAD
   }, [ready, deferred]);
+=======
+  }, [ready, updates]);
+>>>>>>> d38ecf2c17ebdb41d007418b5ece87b6974a05a4
   return (
     <Modal
       data-ui="dialog"
       data-name="update"
       open={!!asking}
       onOpenChange={(open) => !open && setAsking(null)}
-      onCloseAutoFocus={restoreFocus}
       title={t`Update ready`}
       description={asking}
       contentClass="max-w-md"
@@ -64,17 +82,25 @@ export function UpdatePrompt() {
           autoFocus
           onClick={() => {
             setAsking(null);
-            applyUpdate();
+            updates.apply();
           }}
         >
-          {applyLabel()}
+          {applyLabel(updates)}
         </Button>
       </div>
     </Modal>
   );
 }
 
-function UpdateCard({ text, onLater }: { text: string; onLater(): void }) {
+function UpdateCard({
+  updates,
+  text,
+  onLater,
+}: {
+  updates: AppUpdates;
+  text: string;
+  onLater(): void;
+}) {
   return (
     <div data-ui="update-toast" className="w-full space-y-3">
       <div>
@@ -98,9 +124,9 @@ function UpdateCard({ text, onLater }: { text: string; onLater(): void }) {
           size="sm"
           intent="white"
           className="rounded-full"
-          onClick={applyUpdate}
+          onClick={updates.apply}
         >
-          {applyLabel()}
+          {applyLabel(updates)}
         </Button>
       </div>
     </div>
