@@ -1,6 +1,6 @@
 {
-  "upstreamCommit": "dace709f6f7390d0395cfed2e18812538961ee2c",
-  "upstreamCommitTime": "2026-12-15T13:57:26Z",
+  "upstreamCommit": "192aebb0839ecaca106272432f0ac6f0769e64e9",
+  "upstreamCommitTime": "2026-12-28T19:25:05Z",
   "files": [
     ".dockerignore",
     ".env.sample",
