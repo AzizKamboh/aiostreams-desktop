@@ -2,6 +2,7 @@ import React from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { PartyRelayMode } from '@aiostreams/core';
 import { allowHints, type JellyfinClient } from './client';
+import { createLive, useLive } from '@/lib/live-value';
 import { noteStreamsItself } from '@/lib/playback/stream';
 import type { Branding } from './types';
 
@@ -43,6 +44,8 @@ export interface ServerInfo extends Branding {
   /** Whether the server keeps reports from the apps, and can pass them on to the developer. */
   reports: { forward: boolean } | null;
 }
+
+const COMMUNITY = 'https://community.aiostreams.org';
 
 export const NO_SERVER_INFO: ServerInfo = {
   name: null,
@@ -94,6 +97,18 @@ export function useServerInfo(): ServerInfo {
   return React.useContext(ServerInfoContext);
 }
 
+/** The session's info, for what draws outside its provider. */
+const shared = createLive<ServerInfo>(NO_SERVER_INFO);
+
+export const useSharedServerInfo = () => useLive(shared);
+
+export function useShareServerInfo(info: ServerInfo): void {
+  React.useEffect(() => {
+    shared.set(info);
+    return () => shared.set(NO_SERVER_INFO);
+  }, [info]);
+}
+
 export function useFeature(feature: Feature): boolean {
   return !!useServerInfo().features[feature];
 }
@@ -122,7 +137,10 @@ export function useServerInfoQuery(client: JellyfinClient) {
             ? null
             : data.aiostreams?.version?.tag || null,
         css: data.aiostreams?.css || null,
-        community: data.aiostreams?.community || null,
+        community:
+          data.aiostreams?.community === undefined
+            ? COMMUNITY
+            : data.aiostreams.community || null,
         parties: data.aiostreams?.parties ?? null,
         reports: data.aiostreams?.reports ?? null,
       };

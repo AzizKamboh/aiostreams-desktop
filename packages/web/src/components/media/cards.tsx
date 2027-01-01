@@ -1,20 +1,24 @@
 import React from 'react';
+import { Trans } from '@lingui/react/macro';
 import { motion, useReducedMotion } from 'motion/react';
-import { BiCheck, BiPlay } from 'react-icons/bi';
+import { BiCheck, BiChevronRight, BiPlay } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
-import { onScreen, useNear } from '@/hooks/use-in-view';
+import { onScreenSoon, useNear } from '@/hooks/use-in-view';
 import {
   artworkKey,
   drawnArtwork,
   holdArtwork,
+  markShown,
   onDrawn,
+  wasShown,
 } from '@/lib/artwork/drawn';
 import { canShrink, shrinkArtwork } from '@/lib/artwork/shrink';
-import { currentHost } from '@/lib/hosts';
 import { drawnRatio } from '@/lib/artwork/urls';
+import { tvLayout } from '@/lib/device';
 import { settings, useSetting } from '@/lib/settings';
 import { CachedImage } from '@/components/cached-image';
 import { Anchor } from '@/components/anchor';
+import { useLatest } from '@/hooks/use-latest';
 
 type Sources = string | string[] | null;
 
@@ -29,7 +33,7 @@ interface Box {
 
 function deviceSize(entry: ResizeObserverEntry) {
   // The device-pixel box leaves out a TV's fit to its screen.
-  const box = !currentHost().tv && entry.devicePixelContentBoxSize?.[0];
+  const box = !tvLayout() && entry.devicePixelContentBoxSize?.[0];
   const ratio = drawnRatio();
   return box
     ? { width: box.inlineSize, height: box.blockSize }
@@ -93,6 +97,7 @@ export function Artwork({
   className,
   own,
   standIn,
+  onShown,
 }: {
   src: ArtworkSource;
   alt: string;
@@ -100,6 +105,8 @@ export function Artwork({
   /** How many leading sources are the item's own, `standIn` covering the rest. */
   own?: number;
   standIn?: React.ReactNode;
+  /** Once its picture shows, or it knows it has none. */
+  onShown?: () => void;
 }) {
   const [box, measure] = useBox();
   const resolved =
@@ -110,10 +117,12 @@ export function Artwork({
       ? [resolved]
       : [];
   const key = sources.join('|');
+  const [first] = React.useState(() =>
+    firstOf(typeof src === 'function' ? src(1) : src)
+  );
   // What an earlier card drew of the image, shown before this one is measured,
   // so a page built again shows its artwork at once.
   const [early] = React.useState(() => {
-    const first = firstOf(typeof src === 'function' ? src(1) : src);
     const kept = first ? drawnArtwork(first) : undefined;
     return kept && first ? { key: artworkKey(first), src: kept.src } : null;
   });
@@ -121,17 +130,34 @@ export function Artwork({
   // cached image can finish loading before.
   const [failed, setFailed] = React.useState({ key: '', count: 0 });
   const attempt = failed.key === key ? failed.count : 0;
-  const [loadedKey, setLoadedKey] = React.useState(early?.key ?? null);
+  const [loadedKey, setLoadedKey] = React.useState(
+    () => early?.key ?? (first && wasShown(first) ? artworkKey(first) : null)
+  );
+  // Drawn here, rather than shown before at another size.
+  const [readyKey, setReadyKey] = React.useState(() => early?.key ?? null);
   // Loaded out of sight, it shows at once: a fade nobody sees still costs frames.
   const [unseen, setUnseen] = React.useState(false);
   const [plain, setPlain] = React.useState<string | null>(null);
   const current = sources[attempt];
   const currentKey = current && artworkKey(current);
   const loaded = currentKey ? loadedKey === currentKey : !!early;
+  const settled =
+    (currentKey ? readyKey === currentKey : !!early) ||
+    (resolved !== undefined && !current);
+  const shown = useLatest(onShown);
+  React.useEffect(() => {
+    if (settled) shown.current?.();
+  }, [settled, shown]);
   const onLoad = (el: Element | null) => {
-    if (!currentKey) return;
-    setUnseen(!!el && !onScreen(el));
-    setLoadedKey(currentKey);
+    if (!current || !currentKey) return;
+    markShown(current);
+    const show = (seen: boolean) => {
+      setUnseen(!seen);
+      setLoadedKey(currentKey);
+      setReadyKey(currentKey);
+    };
+    if (el) onScreenSoon(el, show);
+    else show(true);
   };
   const imageClass = cn(
     // A focus's scale keeps up with focus; a loaded image fades in slower.
@@ -468,7 +494,7 @@ export function PosterCard(props: PosterCardProps) {
               className="truncate text-sm font-medium"
               title={title}
             >
-              {title}
+              <bdi>{title}</bdi>
             </p>
           )}
           {showSubtitle && (
@@ -572,7 +598,7 @@ export function WideCard(props: WideCardProps) {
             className="truncate font-semibold"
             title={title}
           >
-            {title}
+            <bdi>{title}</bdi>
           </p>
           {subtitle && (
             <p
@@ -626,5 +652,68 @@ export function WideCard(props: WideCardProps) {
         <div className="space-y-2">{body}</div>
       )}
     </div>
+  );
+}
+
+const WALL = 12;
+
+export function SeeAllCard({
+  href,
+  shape = 'poster',
+  images,
+}: {
+  href: string;
+  shape?: CardShape;
+  /** The row's own artwork, asked for at its cards' width so the wall reuses it. */
+  images: ((width: number) => Sources)[];
+}) {
+  const frame = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(0);
+  React.useLayoutEffect(() => setWidth(frame.current?.clientWidth ?? 0), []);
+  const wall = React.useMemo(
+    () =>
+      width && images.length
+        ? Array.from({ length: WALL }, (_, i) =>
+            images[images.length - 1 - (i % images.length)](width)
+          )
+        : [],
+    [images, width]
+  );
+  return (
+    <Anchor
+      data-ui="see-all-card"
+      href={href}
+      data-focus="own"
+      className="group/all block"
+    >
+      <div
+        ref={frame}
+        data-focus-frame
+        className={cn(
+          'relative w-full overflow-hidden rounded-lg bg-gray-900 ring-1 ring-white/5',
+          SHAPE_CLASS[shape]
+        )}
+      >
+        <div className="absolute -inset-[25%] grid -rotate-12 auto-rows-max grid-cols-3 content-center gap-2">
+          {wall.map((sources, i) => (
+            <div
+              key={i}
+              className="relative aspect-[2/3] overflow-hidden rounded bg-gray-800"
+            >
+              <Artwork src={sources} alt="" />
+            </div>
+          ))}
+        </div>
+        <div className="absolute inset-0 bg-black/[.72] transition-colors group-hover/all:bg-black/[.6] group-focus-visible/all:bg-black/[.6]" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+          <span className="flex size-12 items-center justify-center rounded-full bg-white/15 text-2xl transition-colors group-hover/all:bg-brand-500 group-hover/all:text-white group-focus-visible/all:bg-brand-500 group-focus-visible/all:text-white">
+            <BiChevronRight className="rtl:-scale-x-100" />
+          </span>
+          <span className="text-sm font-semibold drop-shadow">
+            <Trans>See all</Trans>
+          </span>
+        </div>
+      </div>
+    </Anchor>
   );
 }

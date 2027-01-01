@@ -7,9 +7,12 @@ interface Spot {
   href: string | null;
   label: string;
   tag: string;
+  /** Its place among those alike, which can share an address. */
+  nth: number;
 }
 
 const RETRY_MS = 5000;
+const GONE_MS = 1000;
 
 const keyOf = (location: ParsedLocation) =>
   location.state.__TSR_key ?? location.href;
@@ -23,33 +26,38 @@ const labelOf = (el: Element) =>
 const addressOf = (el: Element) =>
   el.getAttribute('href') ?? el.getAttribute('data-href');
 
-function spotOf(el: HTMLElement): Spot {
-  return {
-    row: el.closest('[data-row]')?.getAttribute('data-row') ?? null,
-    href: addressOf(el),
-    label: labelOf(el),
-    tag: el.tagName,
-  };
-}
-
 // Pages kept hidden behind this one can have the same rows and items.
 const shown = (el: Element) => !el.closest('[inert]');
 
-function find(spot: Spot): HTMLElement | null {
+function alike(spot: Omit<Spot, 'nth'>): HTMLElement[] {
   const row =
     spot.row &&
     [...document.querySelectorAll(`[data-row="${CSS.escape(spot.row)}"]`)].find(
       shown
     );
-  return (
-    [...(row || document).querySelectorAll<HTMLElement>(spot.tag)].find(
-      (el) =>
-        (spot.href
-          ? addressOf(el) === spot.href
-          : labelOf(el) === spot.label) && shown(el)
-    ) ?? null
+  return [...(row || document).querySelectorAll<HTMLElement>(spot.tag)].filter(
+    (el) =>
+      (spot.href ? addressOf(el) === spot.href : labelOf(el) === spot.label) &&
+      shown(el) &&
+      // Not one hidden at this screen's size, found before the one shown.
+      el.getClientRects().length > 0
   );
 }
+
+function spotOf(el: HTMLElement): Spot {
+  const spot = {
+    row: el.closest('[data-row]')?.getAttribute('data-row') ?? null,
+    href: addressOf(el),
+    label: labelOf(el),
+    tag: el.tagName,
+  };
+  return {
+    ...spot,
+    nth: spot.row ? Math.max(0, alike(spot).indexOf(el)) : 0,
+  };
+}
+
+const find = (spot: Spot): HTMLElement | null => alike(spot)[spot.nth] ?? null;
 
 /**
  * Going back to a page puts the keyboard or remote back where it left it; a
@@ -85,16 +93,19 @@ export function returnFocus(router: AnyRouter): () => void {
         pageOf(fromLocation) === pageOf(toLocation)
           ? spotOf(onPage)
           : undefined;
-      const until = performance.now() + RETRY_MS;
+      const opened = performance.now();
       // Rows and catalogs can render a while after the page; anything focused meanwhile wins.
       const look = () => {
         const active = document.activeElement;
         // Focus left on a page now kept hidden (inert) counts as none.
         if (active && active !== document.body && !active.closest('[inert]'))
           return;
-        const el = spot ? find(spot) : ((same && find(same)) ?? startOf());
-        if (el?.getClientRects().length) focusOn(el);
-        else if (performance.now() < until) frame = requestAnimationFrame(look);
+        const waited = performance.now() - opened;
+        const el = spot
+          ? (find(spot) ?? (waited > GONE_MS ? startOf() : null))
+          : ((same && find(same)) ?? startOf());
+        if (el) focusOn(el);
+        else if (waited < RETRY_MS) frame = requestAnimationFrame(look);
       };
       look();
     }

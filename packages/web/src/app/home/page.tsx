@@ -6,6 +6,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Badge } from '@aiostreams/ui/badge';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { cn } from '@aiostreams/ui/core/styling';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import {
   libraryTypes,
@@ -32,6 +33,7 @@ import {
 } from '@/lib/format';
 import { href, itemPath, navigate, to, versionsPath } from '@/lib/paths';
 import { settings, useSetting, type FeaturedSource } from '@/lib/settings';
+import { shuffled } from '@/lib/shuffle';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
 import { FollowHero, Hero } from '@/components/media/hero';
 import { CardPreviewHost } from '@/components/media/card-preview';
@@ -55,10 +57,10 @@ import {
 import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { currentHost } from '@/lib/hosts';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
+const HOUR_MS = 3_600_000;
 
 /** The first movie and series catalogs, or the first library without them. */
 function autoSources(views: BaseItemDto[]): FeaturedSource[] {
@@ -124,15 +126,20 @@ export function HomePage() {
   const heroViews = viewIds.flatMap((id) => all.find((v) => v.Id === id) ?? []);
   const heads = useLibraryHeads(heroViews, HERO_ITEMS);
   const headOf = new Map(heroViews.map((view, i) => [view.Id, heads[i]]));
-  const heroItems = interleave(
-    sources.map((s) =>
-      s === 'resume'
-        ? continueItems.slice(0, HERO_ITEMS)
-        : s === 'next-up'
-          ? (nextUp.data?.Items ?? []).slice(0, HERO_ITEMS)
-          : (headOf.get(s.slice(5))?.data?.Items ?? [])
+  const [hour] = React.useState(() => Math.floor(Date.now() / HOUR_MS));
+  const heroItems = shuffled(
+    interleave(
+      sources.map((s) =>
+        s === 'resume'
+          ? continueItems.slice(0, HERO_ITEMS)
+          : s === 'next-up'
+            ? (nextUp.data?.Items ?? []).slice(0, HERO_ITEMS)
+            : (headOf.get(s.slice(5))?.data?.Items ?? [])
+      ),
+      HERO_MAX
     ),
-    HERO_MAX
+    hour,
+    (item) => item.Id ?? ''
   );
   const heroLoading =
     views.isLoading ||
@@ -144,7 +151,7 @@ export function HomePage() {
   const pointer = useMediaQuery(
     '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
   );
-  const canFollow = pointer || !!currentHost().tv;
+  const canFollow = pointer || tvLayout();
   const follow = heroMode !== 'rotate' && canFollow;
 
   const rows = (
@@ -200,6 +207,7 @@ export function HomePage() {
       >
         <div
           data-ui="home-rows"
+          data-nav-start
           className="space-y-10 px-4 pb-16 pt-8 lg:ps-0 lg:pe-10"
         >
           {rows}
@@ -211,6 +219,7 @@ export function HomePage() {
       <Hero items={heroItems} loading={heroLoading} />
       <div
         data-ui="home-rows"
+        data-nav-start
         className={cn(
           heroItems.length || heroLoading
             ? 'relative z-[1] space-y-10 px-4 pt-2 lg:ps-0 lg:pe-10'
@@ -256,7 +265,8 @@ function EpisodeRow({
       action={action}
     >
       {items?.map((item) => {
-        const left = remainingMs(item);
+        const progress = progressOf(item);
+        const left = progress ? duration(remainingMs(item)) : '';
         return (
           <ItemMenu key={item.Id} item={item} offerDrop={nextUp.has(item.Id!)}>
             <WideCard
@@ -270,10 +280,8 @@ function EpisodeRow({
               }
               title={itemTitle(item)}
               subtitle={itemSubtitle(item)}
-              meta={
-                left && progressOf(item) ? `${duration(left)} left` : undefined
-              }
-              progress={progressOf(item)}
+              meta={left ? t`${left} left` : undefined}
+              progress={progress}
             />
           </ItemMenu>
         );
@@ -380,6 +388,7 @@ function LiveRow() {
 
 function LibraryRow({ view, first }: { view: BaseItemDto; first: boolean }) {
   const { stock } = useServerInfo();
+  const [length] = useSetting(settings.interface.rowLength);
   return (
     <ItemsRow
       id={`view:${view.Id}`}
@@ -394,6 +403,7 @@ function LibraryRow({ view, first }: { view: BaseItemDto; first: boolean }) {
       label={libraryLabel(view)}
       link={to.discover(view.Id!)}
       first={first}
+      limit={length === 'all' ? undefined : length}
     />
   );
 }
