@@ -192,6 +192,7 @@ function tracksOf(req: Request): PlayingTracks {
 }
 
 const LATE_TICK_MS = 30_000;
+const CLIP_SHARE = 1 / 4;
 
 async function record(
   ctx: JellyfinRequestContext,
@@ -257,9 +258,12 @@ async function record(
 
   // one meta call on start and stop, none on the 5-10 s progress ticks
   const item = await itemFromDescriptor(ctx, d).catch(() => null);
+  const known = await durationFor(ctx, d, itemId, item, opts.mediaSourceId);
+  // Far shorter than the title, it measured something played in its place, as a notice clip.
   const durationMs =
-    opts.durationMs ??
-    (await durationFor(ctx, d, itemId, item, opts.mediaSourceId));
+    opts.durationMs && !(known && opts.durationMs < known * CLIP_SHARE)
+      ? opts.durationMs
+      : known;
   const event: WatchEvent = {
     type,
     identity,
@@ -298,15 +302,56 @@ async function record(
   }
 
   const closed = await closeWatchSession(session);
+  const played = playedThrough(positionMs ?? 0, durationMs || row?.durationMs);
   await reportPlayback(ctx, 'stop', ref, {
     row,
     item,
     positionMs,
     durationMs,
-    played: playedThrough(positionMs ?? 0, durationMs || row?.durationMs),
+    played,
     sessionStartedAt:
       closed?.itemKey === identity.itemKey ? closed.startedAt : undefined,
   });
+  if (played && d.k === 'episode')
+    await setCoveredPlayed(ctx, d, itemId, opts.mediaSourceId);
+}
+
+async function setCoveredPlayed(
+  ctx: JellyfinRequestContext,
+  d: Extract<ContentDescriptor, { k: 'episode' }>,
+  itemId: string,
+  mediaSourceId: string | undefined
+) {
+  const memo = await resolveByItem(ctx.uuid, ctx.scope(), itemId);
+  const covered =
+    memo &&
+    pickSource(memo, mediaSourceId === itemId ? undefined : mediaSourceId)
+      ?.extension.episodes;
+  if (!covered?.length) return;
+  const provider = getWatchStateProvider();
+  const r = await episodesForSeries(ctx, d, d.s);
+  const marked: ContentRef[] = [];
+  for (const ep of r?.episodes ?? []) {
+    const epd = descriptorOf(ep);
+    if (epd?.k !== 'episode' || epd.e === d.e || !covered.includes(epd.e))
+      continue;
+    if ((ep.UserData as { Played?: boolean } | undefined)?.Played) continue;
+    const epRef = contentRefOf(epd);
+    await provider.record(ctx.watch, {
+      type: 'played',
+      identity: await watchIdentityFor(epRef),
+      snapshot: snapshotOf(ep),
+    });
+    marked.push(epRef);
+  }
+  if (marked.length)
+    await reportBulkMark(
+      ctx,
+      'played',
+      { t: d.t, i: d.i, s: d.s },
+      marked,
+      r?.seriesItem
+    );
 }
 
 /** A tick keeps the session alive; only the pause edge is worth reporting. */

@@ -7,23 +7,26 @@
     "desktopTagPattern": "^desktop-v(\\d+\\.\\d+\\.\\d+)$"
   },
   "baseline": {
-    "ref": "v2.39.2",
-    "commit": "dace709f6f7390d0395cfed2e18812538961ee2c",
-    "commitTime": "2026-12-15T13:57:26Z",
-    "serverVersion": "2.39.2",
-    "desktopVersion": "0.32.1",
-    "integratedAt": "2026-12-16T01:25:04Z",
+    "ref": "v2.39.5",
+    "commit": "0ef729ffe78ce30a8e585c9310e4b873e52cbb83",
+    "commitTime": "2026-12-31T20:44:13Z",
+    "serverVersion": "2.39.5",
+    "desktopVersion": "0.34.0",
+    "integratedAt": "2027-01-01T13:50:59Z",
     "status": "conflicted",
     "changelogs": [
-      "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.32.1",
-      "https://github.com/Viren070/AIOStreams/releases/tag/v2.39.2"
+      "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.33.0",
+      "https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.34.0",
+      "https://github.com/Viren070/AIOStreams/releases/tag/v2.39.3",
+      "https://github.com/Viren070/AIOStreams/releases/tag/v2.39.4",
+      "https://github.com/Viren070/AIOStreams/releases/tag/v2.39.5"
     ]
   },
   "blocked": [],
   "previous": {
-    "ref": "v2.39.1",
-    "commit": "cebeee53a48dd914302b1ac1b4589aadaae239c6",
-    "serverVersion": "2.39.1",
-    "desktopVersion": "0.32.0"
+    "ref": "v2.39.2",
+    "commit": "dace709f6f7390d0395cfed2e18812538961ee2c",
+    "serverVersion": "2.39.2",
+    "desktopVersion": "0.32.1"
   }
 }

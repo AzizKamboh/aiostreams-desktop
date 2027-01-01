@@ -22,6 +22,7 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(500);
 /// this and the next one carries on from what was written.
 const REQUEST_LIMIT: Duration = Duration::from_secs(90);
 const RETRY_SECONDS: &[u64] = &[2, 5, 15, 30, 60];
+const EXTRA_RETRY_SECONDS: &[u64] = &[2, 5];
 const MAX_REDIRECTS: usize = 10;
 const MAX_CONCURRENT: u32 = 4;
 type AuthorizeUrl = dyn Fn(&str) -> String + Send + Sync;
@@ -210,7 +211,7 @@ impl Downloads {
     }
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(REQUEST_LIMIT))
         .timeout_connect(Some(Duration::from_secs(20)))
@@ -619,6 +620,10 @@ fn work(
                     });
                 }
             };
+            let waits = match file.kind {
+                FileKind::Video => RETRY_SECONDS,
+                _ => EXTRA_RETRY_SECONDS,
+            };
             let engine = (file.torrent.is_some() || file.usenet.is_some()).then(|| host::Held {
                 torrent: file.torrent.clone(),
                 usenet: file.usenet.clone(),
@@ -628,13 +633,21 @@ fn work(
                 Some(source) if !path.exists() => {
                     let key = format!("{}/{}", spec.id, file.path);
                     let held = crate::engine::hold(&key, source, HOLD_WAIT);
-                    let fetched = held
-                        .map_err(Failure::Error)
-                        .and_then(|url| fetch(&agent, &url, &file.headers, &path, &stop, report));
+                    let fetched = held.map_err(Failure::Error).and_then(|url| {
+                        fetch(&agent, &url, &file.headers, &path, &stop, waits, report)
+                    });
                     crate::engine::release(&key);
                     fetched
                 }
-                _ => fetch(&agent, &file.url, &file.headers, &path, &stop, report),
+                _ => fetch(
+                    &agent,
+                    &file.url,
+                    &file.headers,
+                    &path,
+                    &stop,
+                    waits,
+                    report,
+                ),
             };
             match fetched {
                 // Art or a subtitle missing never costs the video.
@@ -672,20 +685,27 @@ fn total_of(response: &ureq::http::Response<ureq::Body>, offset: u64) -> Option<
 }
 
 /// With headers, follows redirects itself, as ureq drops `Authorization` and `Cookie` on the way.
-fn get(
+pub(crate) fn get(
     agent: &ureq::Agent,
     url: &str,
     headers: &BTreeMap<String, String>,
-    from: u64,
+    (from, to): (u64, Option<u64>),
 ) -> Result<ureq::http::Response<ureq::Body>, ureq::Error> {
     let mut address = url.to_string();
     for _ in 0..=MAX_REDIRECTS {
+<<<<<<< HEAD
         let requested = AUTHORIZE_URL
             .get()
             .map_or_else(|| address.clone(), |authorize| authorize(&address));
         let mut request = agent.get(&requested);
         if from > 0 {
             request = request.header("Range", format!("bytes={from}-"));
+=======
+        let mut request = agent.get(&address);
+        if from > 0 || to.is_some() {
+            let to = to.map(|to| to.to_string()).unwrap_or_default();
+            request = request.header("Range", format!("bytes={from}-{to}"));
+>>>>>>> 0ef729ffe78ce30a8e585c9310e4b873e52cbb83
         }
         if headers.is_empty() {
             return request.call();
@@ -714,6 +734,7 @@ fn fetch(
     headers: &BTreeMap<String, String>,
     path: &Path,
     stop: &AtomicBool,
+    waits: &[u64],
     report: impl Fn(u64, Option<u64>),
 ) -> Result<(), Failure> {
     if let Ok(meta) = fs::metadata(path) {
@@ -738,7 +759,7 @@ fn fetch(
         if total.is_some_and(|t| have >= t) {
             return fs::rename(&part, path).map_err(fail);
         }
-        let error = match get(agent, &address, headers, have) {
+        let error = match get(agent, &address, headers, (have, None)) {
             Ok(response) => {
                 if response.status() == 200 && have > 0 {
                     have = 0;
@@ -796,7 +817,7 @@ fn fetch(
             }
             Err(e) => e.to_string(),
         };
-        let Some(wait) = RETRY_SECONDS.get(failures) else {
+        let Some(wait) = waits.get(failures) else {
             return Err(Failure::Error(error));
         };
         failures += 1;
